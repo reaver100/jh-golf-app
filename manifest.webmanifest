@@ -1,8 +1,8 @@
 {
   "id": "/jh-golf-app/",
-  "name": "라싸 골프 GPS",
-  "short_name": "라싸GPS",
-  "description": "라싸GC 27홀 — 그린까지 거리, 샷 거리, 그린 공략 노트",
+  "name": "골프 GPS",
+  "short_name": "골프GPS",
+  "description": "위성 사진으로 코스를 찍고 그린까지 거리를 보는 골프 GPS",
   "start_url": "/jh-golf-app/",
   "scope": "/jh-golf-app/",
   "display": "standalone",

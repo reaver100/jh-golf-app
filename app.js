@@ -1,21 +1,55 @@
-/* 라싸 골프 GPS — 그린까지 거리, 샷 거리, 그린 공략 노트 */
+/* 골프 GPS — 그린까지 거리, 샷 거리, 그린 공략 노트 */
 (() => {
 'use strict';
 
-const BUILD = '2026-11-30 17:40';
+const BUILD = '2026-11-30 18:05';
 const $ = id => document.getElementById(id);
-const KEY = 'golf.lassa.v1';
 const Y2M = 0.9144;
+const LAST = 'golf.lastCourse';
 
-/* ---------- 저장 ---------- */
-const DEF = { cfg: { tee: 'white', unit: 'm', nineA: 'mountain', nineB: 'lake', mates: '', sat: true },
+/* ---------- 저장 (골프장마다 따로) ---------- */
+const DEF = { cfg: { tee: 'white', unit: 'm', nineA: '', nineB: '', mates: '', sat: true },
   pts: {}, notes: {}, scores: {}, rounds: [] };
-let DB = DEF;
-try {
-  const v = JSON.parse(localStorage.getItem(KEY));
-  if (v && typeof v === 'object') DB = Object.assign({}, DEF, v, { cfg: Object.assign({}, DEF.cfg, v.cfg) });
-} catch (e) {}
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) { toast('저장 공간이 부족합니다'); } };
+let COURSE = null, KEY = '', DB = JSON.parse(JSON.stringify(DEF));
+const save = () => {
+  if (!KEY) return;
+  try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) { toast('저장 공간이 부족합니다'); }
+};
+
+/* 골프장을 열면 그 골프장 저장소를 읽어 들인다 */
+function openCourse(id) {
+  COURSE = COURSES[id]; if (!COURSE) return;
+  KEY = 'golf.' + id + '.v1';
+  const nines = Object.keys(COURSE.nines);
+  const def = JSON.parse(JSON.stringify(DEF));
+  def.cfg.nineA = nines[0]; def.cfg.nineB = nines[1] || nines[0];
+  def.cfg.tee = (COURSE.tees[0] || {}).id || 'white';
+  DB = def;
+  try {
+    const v = JSON.parse(localStorage.getItem(KEY));
+    if (v && typeof v === 'object') DB = Object.assign({}, def, v, { cfg: Object.assign({}, def.cfg, v.cfg) });
+  } catch (e) {}
+  if (!COURSE.nines[DB.cfg.nineA]) DB.cfg.nineA = nines[0];
+  if (!COURSE.nines[DB.cfg.nineB]) DB.cfg.nineB = nines[1] || nines[0];
+  try { localStorage.setItem(LAST, id); } catch (e) {}
+  R = null;
+  PK.nine = DB.cfg.nineA; PK.no = 1; PK.zf = 16.2; PK.last = null; PK.opened = false;
+  if (COURSE.center) { PK.lat = COURSE.center.lat; PK.lng = COURSE.center.lng; }
+  pkCourse();
+  drawHome(); show('home');
+}
+
+function drawCourses() {
+  $('courseList').innerHTML = Object.values(COURSES).map(c => {
+    const n = Object.keys(c.nines).length * 9;
+    return `<button class="ccard" data-c="${c.id}" type="button">
+      <b>${esc(c.name)}</b><span>${n}홀 · ${esc(c.where)}</span></button>`;
+  }).join('');
+}
+$('courseList').onclick = e => {
+  const b = e.target.closest('[data-c]'); if (!b) return;
+  openCourse(b.dataset.c);
+};
 
 /* ---------- 공통 ---------- */
 function show(id) {
@@ -113,7 +147,9 @@ function drawHome() {
     .map(t => `<button class="tee ${DB.cfg.tee === t.id ? 'on' : ''}" data-tee="${t.id}">${t.name}</button>`).join('');
   $('mates').value = DB.cfg.mates || '';
   $('mates').onchange = () => { DB.cfg.mates = $('mates').value.trim(); save(); };
-  $('ver').textContent = 'v ' + BUILD + ' · ' + COURSE.name + ' ' + COURSE.where;
+  $('homeCourse').textContent = COURSE.name;
+  $('homeWhere').textContent = COURSE.where;
+  $('ver').textContent = 'v ' + BUILD + ' · ' + COURSE.name;
 }
 $('teeBtns').onclick = e => {
   const b = e.target.closest('[data-tee]'); if (!b) return;
@@ -131,7 +167,9 @@ $('startBtn').onclick = () => {
 };
 $('endBtn').onclick = () => { keepAwake(false); stopGps(); R = null; show('home'); };
 $('helpBtn').onclick = () => show('help');
-$('helpBack').onclick = () => show('home');
+$('helpBtn2').onclick = () => show('help');
+$('helpBack').onclick = () => { if (COURSE) { show('home'); drawHome(); } else { show('courses'); } };
+$('chgCourse').onclick = () => { R = null; stopGps(); drawCourses(); show('courses'); };
 
 /* ---------- 홀 화면 ---------- */
 function curHole() { return R.holes[R.i]; }
@@ -610,7 +648,7 @@ const MERC = {
   ll: (x, y, z) => { const w = 256 * (1 << z);
     return { lat: Math.atan(Math.sinh(Math.PI * (1 - 2 * y / w))) * 180 / Math.PI, lng: x / w * 360 - 180 }; }
 };
-const PK = { nine: 'mountain', no: 1, lat: 37.99295, lng: 127.38216, zf: 16.2, last: null, d2: 0 };
+const PK = { nine: '', no: 1, lat: 37.99295, lng: 127.38216, zf: 16.2, last: null, d2: 0, opened: false };
 const pkZ = () => Math.max(13, Math.min(19, Math.floor(PK.zf)));
 const pkS = () => Math.pow(2, PK.zf - pkZ());
 const pkKey = () => PK.nine + '-' + PK.no;
@@ -724,7 +762,9 @@ function pkList() {
   const on = Object.keys(nm).filter(k => p[k]).map(k => nm[k]);
   const np = (p.pois || []).length;
   const info = holeInfo({ nine: PK.nine, no: PK.no });
-  let s = on.length || np ? on.join(' · ') + (np ? (on.length ? ' · ' : '') + '지점 ' + np + '개' : '') : '아직 찍은 것이 없습니다';
+  let s = on.length || np
+    ? on.join(' · ') + (np ? (on.length ? ' · ' : '') + '지점 ' + np + '개' : '')
+    : '<b>이 홀은 아직 비어 있습니다.</b><br><span class="dim">지도를 옮겨 홀을 찾은 뒤 그린 중앙부터 찍으세요. 하나라도 찍으면 다음부터는 이 홀만 꽉 차게 보입니다.</span>';
   if (p.tee && p.gc) {
     const d = Math.round(distM(p.tee, p.gc));
     const card = info.yd ? Math.round(ydToUnit(info.yd)) : null;
@@ -744,19 +784,45 @@ function pkSave(def) {
   save(); drawPick(); pkList(); toast(def.n + ' 찍었습니다');
 }
 
+/* 이 홀에 찍힌 지점들이 화면에 꽉 차도록 맞춘다 */
+function pkFit() {
+  const p = DB.pts[pkKey()] || {};
+  const list = [p.gc, p.gf, p.gb, p.tee].filter(Boolean).concat(p.pois || []);
+  if (!list.length) return false;
+  const { W, H } = pkSize();
+  if (list.length === 1) { PK.lat = list[0].lat; PK.lng = list[0].lng; PK.zf = 18.4; return true; }
+  const lats = list.map(o => o.lat), lngs = list.map(o => o.lng);
+  const c = { lat: (Math.min(...lats) + Math.max(...lats)) / 2,
+              lng: (Math.min(...lngs) + Math.max(...lngs)) / 2 };
+  let ex = 8, ny = 8;
+  list.forEach(o => { const v = toXY(c, o); ex = Math.max(ex, Math.abs(v.x)); ny = Math.max(ny, Math.abs(v.y)); });
+  const pad = 54;
+  const sc = Math.min((W - pad * 2) / (ex * 2), (H - pad * 2) / (ny * 2));
+  PK.lat = c.lat; PK.lng = c.lng;
+  PK.zf = Math.max(14, Math.min(19.9, Math.log2(156543.033928 * Math.cos(c.lat * Math.PI / 180) * sc)));
+  return true;
+}
+
 function pkOpen(h) {
   if (h) { PK.nine = h.nine; PK.no = h.no; }
-  const p = DB.pts[pkKey()] || {};
-  const at = p.gc || p.tee || lastPos;
-  if (at) { PK.lat = at.lat; PK.lng = at.lng; if (PK.zf < 17.4) PK.zf = 17.6; }
   show('pick');
-  requestAnimationFrame(() => { drawPick(); pkList(); });
+  requestAnimationFrame(() => {
+    if (!pkFit() && !PK.opened) {              // 처음 열 때만 코스 전체, 그 뒤엔 보던 자리 유지
+      if (COURSE.center) { PK.lat = COURSE.center.lat; PK.lng = COURSE.center.lng; PK.zf = 16.2; }
+    }
+    PK.opened = true;
+    drawPick(); pkList();
+  });
+}
+
+function pkCourse() {
+  const sel = $('pkNine'); if (!sel || !COURSE) return;
+  sel.innerHTML = Object.keys(COURSE.nines).map(k => `<option value="${k}">${COURSE.nines[k].name}</option>`).join('');
+  sel.value = PK.nine;
 }
 
 function pkInit() {
   const sel = $('pkNine');
-  sel.innerHTML = Object.keys(COURSE.nines).map(k => `<option value="${k}">${COURSE.nines[k].name}</option>`).join('');
-  sel.value = PK.nine;
   sel.onchange = () => { PK.nine = sel.value; pkOpen({ nine: PK.nine, no: PK.no }); };
 
   $('pkBtns').innerHTML = PK_SET.map((d, i) =>
@@ -771,6 +837,10 @@ function pkInit() {
   $('pkNext').onclick = () => hop(1);
   $('pkIn').onclick = () => pkZoom(0.6);
   $('pkOut').onclick = () => pkZoom(-0.6);
+  $('pkFit').onclick = () => {
+    if (pkFit()) { drawPick(); toast('이 홀에 맞췄습니다'); }
+    else toast('이 홀은 아직 찍은 것이 없습니다');
+  };
   $('pkMe').onclick = () => {
     if (!lastPos) { toast('아직 GPS 위치가 없습니다'); return; }
     PK.lat = lastPos.lat; PK.lng = lastPos.lng; PK.zf = Math.max(PK.zf, 18); drawPick();
@@ -1005,7 +1075,8 @@ $('impBtn').onclick = () => {
 };
 
 /* ---------- 시작 ---------- */
-drawHome();
+drawCourses();
+show('courses');
 
 if ('serviceWorker' in navigator) {
   let reloaded = false;

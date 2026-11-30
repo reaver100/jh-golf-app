@@ -3,23 +3,45 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
-<title>라싸 골프 GPS</title>
+<title>골프 GPS</title>
 <meta name="theme-color" content="#0b6b3a">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="라싸GPS">
-<link rel="manifest" href="manifest.webmanifest?v=9">
+<meta name="apple-mobile-web-app-title" content="골프GPS">
+<link rel="manifest" href="manifest.webmanifest?v=11">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 
-<!-- ================= 시작 ================= -->
-<section id="home" class="screen on">
+<!-- ================= 골프장 선택 ================= -->
+<section id="courses" class="screen on">
   <header class="hd">
-    <h1>⛳ 라싸 골프 GPS</h1>
+    <h1>⛳ 골프 GPS</h1>
+    <button id="helpBtn2" class="chip">도움말</button>
+  </header>
+
+  <div class="block">
+    <div class="lb">골프장 선택</div>
+    <div id="courseList" class="clist"></div>
+    <div class="note">고른 골프장의 등록 지점·스코어는 따로 저장됩니다.</div>
+  </div>
+</section>
+
+<!-- ================= 시작 ================= -->
+<section id="home" class="screen">
+  <header class="hd">
+    <h1>⛳ 골프 GPS</h1>
     <button id="helpBtn" class="chip">도움말</button>
   </header>
+
+  <div class="cbar">
+    <div>
+      <b id="homeCourse">·</b>
+      <span id="homeWhere"></span>
+    </div>
+    <button id="chgCourse" class="chip" type="button">골프장 바꾸기</button>
+  </div>
 
   <div class="block">
     <div class="lb">오늘 라운드</div>
@@ -158,6 +180,7 @@
     <div class="pkzoom">
       <button id="pkIn" type="button">＋</button>
       <button id="pkOut" type="button">－</button>
+      <button id="pkFit" type="button">⤢</button>
       <button id="pkMe" type="button">◎</button>
     </div>
     <div id="pkScale" class="pkscale"></div>
@@ -277,7 +300,7 @@
 </section>
 
 <div id="toast" hidden></div>
-<script src="course.js?v=9"></script>
-<script src="app.js?v=9"></script>
+<script src="course.js?v=11"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>

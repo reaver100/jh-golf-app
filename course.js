@@ -1,10 +1,15 @@
-/* 라싸GC (경기 포천) 27홀 — 코스/파/티별 거리
+/* 골프장 데이터. 골프장을 더 넣을 때는 COURSES에 같은 모양으로 추가하면 된다.
+   라싸GC (경기 포천) 27홀 — 코스/파/티별 거리
    거리 출처: GolfPass 스코어카드(야드 기준). 공식 스코어카드와 몇 야드 차이가 날 수 있어
    앱에서 직접 고칠 수 있게 해둔다. */
-const COURSE = {
+const COURSES = {};
+
+COURSES.lassa = {
   id: 'lassa',
   name: '라싸GC',
   where: '경기 포천시 이동면 제비울2길 161',
+  holes: 27,
+  center: { lat: 37.99295, lng: 127.38216 },
   tees: [
     { id: 'white', name: '화이트' },
     { id: 'gold',  name: '골드' },
