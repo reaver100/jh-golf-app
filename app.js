@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-12-01 02:00';
+const BUILD = '2026-12-01 02:10';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -585,13 +585,14 @@ function drawMap() {
       const b1 = P({ x: v.x + uy * half, y: v.y - ux * half });
       g.strokeStyle = onSat ? 'rgba(90,170,255,.95)' : 'rgba(60,130,220,.75)';
       g.beginPath(); g.moveTo(a1.x, a1.y); g.lineTo(b1.x, b1.y); g.stroke();
-      const lb = P(v);
+      const lb = P(v);                                  // 기준선 위의 점
       const txt = d + '';
       const w = g.measureText(txt).width + 9;
-      g.fillStyle = onSat ? 'rgba(10,30,60,.72)' : 'rgba(255,255,255,.9)';
-      g.beginPath(); g.roundRect(b1.x - w / 2 + 2, b1.y - 9, w, 17, 8); g.fill();
+      const lx = Math.max(w / 2 + 8, Math.min(W - w / 2 - 8, lb.x - 52));   // 화면 안에 붙여 둔다
+      g.fillStyle = onSat ? 'rgba(10,30,60,.78)' : 'rgba(255,255,255,.92)';
+      g.beginPath(); g.roundRect(lx - w / 2, lb.y - 9, w, 18, 8); g.fill();
       g.fillStyle = onSat ? '#bfe0ff' : '#2b6cb0';
-      g.fillText(txt, b1.x + 2, b1.y + 4);
+      g.fillText(txt, lx, lb.y + 4.5);
     }
   }
 
