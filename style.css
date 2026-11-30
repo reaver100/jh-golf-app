@@ -233,3 +233,5 @@ textarea{min-height:84px; resize:vertical; margin-top:8px}
   border-radius:12px; padding:10px 12px; font-size:12px; line-height:1.65; font-weight:600}
 
 .fixgreen{margin:0 12px 10px; width:calc(100% - 24px)}
+
+.ghost.quiet.off{opacity:.45; font-weight:600}

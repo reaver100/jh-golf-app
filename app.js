@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-11-30 22:55';
+const BUILD = '2026-11-30 23:10';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -163,7 +163,28 @@ $('startBtn').onclick = () => {
   startGps(); keepAwake(true);
   drawHole(); show('play');
 };
-$('endBtn').onclick = () => { keepAwake(false); stopGps(); R = null; show('home'); };
+/* 내 스코어가 다 들어가야 라운드 끝내기가 열린다 */
+function roundLeft() {
+  if (!R) return { done: 0, all: 0 };
+  const me = players()[0];
+  const done = R.holes.filter(h => (scoreOf(me, holeKey(h)).s || 0) > 0).length;
+  return { done, all: R.holes.length };
+}
+function syncEndBtn() {
+  const b = $('endBtn'); if (!b) return;
+  const { done, all } = roundLeft();
+  const ready = all > 0 && done >= all;
+  b.classList.toggle('off', !ready);
+  b.textContent = ready ? '라운드 끝내기' : `라운드 끝내기 (스코어 ${done}/${all})`;
+}
+function endRound() { keepAwake(false); stopGps(); R = null; show('home'); drawHome(); }
+$('endBtn').onclick = () => {
+  const { done, all } = roundLeft();
+  if (done < all) {
+    if (!confirm(`아직 ${all - done}개 홀 스코어가 비어 있습니다.\n그래도 라운드를 끝낼까요?`)) return;
+  }
+  endRound();
+};
 $('helpBtn').onclick = () => show('help');
 $('helpBtn2').onclick = () => show('help');
 $('helpBack').onclick = () => { if (COURSE) { show('home'); drawHome(); } else { show('courses'); } };
@@ -188,7 +209,7 @@ function drawHole() {
   $('teeAsk').hidden = !need;
   $('teeRow').hidden = need;        // 그린이 없으면 위의 안내 상자가 대신 나온다
   $('shotBtn').hidden = need;
-  try { checkTee(); } catch (e) {}
+  try { checkTee(); syncEndBtn(); } catch (e) {}
   drawDist(); gpsText($('gpsState'));
   try { syncSatBtn(); drawMap(); drawPoiDist(); drawScore(); } catch (e) {}
 }
@@ -662,7 +683,7 @@ $('scoreRows').onclick = e => {
   if (f === 's' && !v.s && d > 0) v.s = holeInfo(curHole()).par;    // 처음 누르면 파부터
   else v[f] = Math.max(0, Math.min(20, (v[f] || 0) + d));
   setScore(who, key, v);
-  drawScore();
+  drawScore(); syncEndBtn();
 };
 
 /* 스코어카드 */
