@@ -7,10 +7,10 @@
 <meta name="theme-color" content="#0b6b3a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="골프GPS">
-<link rel="manifest" href="manifest.webmanifest?v=21">
+<link rel="manifest" href="manifest.webmanifest?v=22">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=21">
+<link rel="stylesheet" href="style.css?v=22">
 </head>
 <body>
 
@@ -145,9 +145,6 @@
     <div id="shotOut" class="shot-out"></div>
   </div>
 
-  <div class="playrow">
-    <button id="noteBtn" class="ghost">🟢 그린 공략</button>
-  </div>
   <button id="endBtn" class="ghost quiet">라운드 끝내기</button>
 </section>
 
@@ -232,41 +229,7 @@
   </div>
 </section>
 
-<!-- ================= 그린 공략 ================= -->
-<section id="note" class="screen">
-  <header class="hd">
-    <button id="noteBack" class="nav">◀</button>
-    <h1 id="noteTitle">그린 공략</h1>
-    <span style="width:38px"></span>
-  </header>
-  <div class="block">
-    <div class="desc">그린을 9칸으로 나눴습니다. 핀이 있던 칸을 고르고 그때 느낀 라이를 기록해 두세요.</div>
-    <div class="green-wrap">
-      <div class="green-lb">그린 뒤</div>
-      <div id="greenGrid" class="green-grid"></div>
-      <div class="green-lb">그린 앞 (공이 올라오는 쪽)</div>
-    </div>
 
-    <div id="cellEdit" hidden>
-      <div class="lb" id="cellName">앞 · 왼쪽</div>
-      <div class="sub">경사</div>
-      <div class="pick" id="pickSlope"></div>
-      <div class="sub">좌우 흐름</div>
-      <div class="pick" id="pickBreak"></div>
-      <div class="sub">빠르기</div>
-      <div class="pick" id="pickSpeed"></div>
-      <textarea id="cellMemo" placeholder="메모 (예: 핀 뒤쪽은 급격히 떨어짐)"></textarea>
-      <div class="row2">
-        <button id="cellSave" class="big">저장</button>
-        <button id="cellDel" class="ghost">이 칸 지우기</button>
-      </div>
-    </div>
-
-    <div class="lb" style="margin-top:18px">홀 전체 메모</div>
-    <textarea id="holeMemo" placeholder="예: 티샷은 왼쪽 벙커 넘겨서, 그린 앞 턱 주의"></textarea>
-    <button id="holeMemoSave" class="ghost">홀 메모 저장</button>
-  </div>
-</section>
 
 <!-- ================= 등록 현황 ================= -->
 <section id="reg" class="screen">
@@ -310,7 +273,7 @@
 </section>
 
 <div id="toast" hidden></div>
-<script src="course.js?v=21"></script>
-<script src="app.js?v=21"></script>
+<script src="course.js?v=22"></script>
+<script src="app.js?v=22"></script>
 </body>
 </html>

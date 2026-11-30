@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-11-30 22:10';
+const BUILD = '2026-11-30 22:20';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -1103,96 +1103,16 @@ async function osmNearest(fromHome) {
 }
 $('osmBtn').onclick = () => osmNearest(true);
 
-/* ---------- 그린 공략 노트 ---------- */
-const ROWS = [['b', '뒤'], ['m', '중간'], ['f', '앞']];
-const COLS = [['l', '왼쪽'], ['c', '가운데'], ['r', '오른쪽']];
-const SLOPE = [['up', '오르막'], ['flat', '평지'], ['down', '내리막']];
-const BREAK = [['l2r', '왼→오'], ['straight', '직선'], ['r2l', '오→왼']];
-const SPEED = [['fast', '빠름'], ['norm', '보통'], ['slow', '느림']];
-let selCell = null;
-
-function notesOf(h) { return DB.notes[holeKey(h)] || { cells: {}, memo: '' }; }
-
-function drawNote() {
-  const h = curHole(), info = holeInfo(h), nt = notesOf(h);
-  $('noteTitle').textContent = `${info.nineName} ${h.no}번 그린`;
-  $('greenGrid').innerHTML = ROWS.map(r => COLS.map(c => {
-    const k = r[0] + '-' + c[0], v = nt.cells[k];
-    const tag = v ? [(SLOPE.find(s => s[0] === v.slope) || [])[1], (BREAK.find(s => s[0] === v.brk) || [])[1]].filter(Boolean).join('<br>') : '';
-    return `<button class="gc ${v ? 'has' : ''} ${selCell === k ? 'sel' : ''}" data-c="${k}">${tag || (r[1] + '·' + c[1])}</button>`;
-  }).join('')).join('');
-  $('holeMemo').value = nt.memo || '';
-  drawCellEdit();
-}
-
-function drawCellEdit() {
-  if (!selCell) { $('cellEdit').hidden = true; return; }
-  const nt = notesOf(curHole()), v = nt.cells[selCell] || {};
-  const r = ROWS.find(x => x[0] === selCell.split('-')[0])[1];
-  const c = COLS.find(x => x[0] === selCell.split('-')[1])[1];
-  $('cellName').textContent = `${r} · ${c}`;
-  const pick = (el, list, cur) => el.innerHTML = list
-    .map(x => `<button class="pk ${cur === x[0] ? 'on' : ''}" data-v="${x[0]}">${x[1]}</button>`).join('');
-  pick($('pickSlope'), SLOPE, v.slope);
-  pick($('pickBreak'), BREAK, v.brk);
-  pick($('pickSpeed'), SPEED, v.speed);
-  $('cellMemo').value = v.memo || '';
-  $('cellEdit').hidden = false;
-}
-
-$('noteBtn').onclick = () => { selCell = null; drawNote(); show('note'); };
-$('noteBack').onclick = () => { show('play'); drawHole(); };
-$('greenGrid').onclick = e => {
-  const b = e.target.closest('[data-c]'); if (!b) return;
-  selCell = b.dataset.c; drawNote();
-};
-const tmp = {};
-['pickSlope', 'pickBreak', 'pickSpeed'].forEach((id, i) => {
-  $(id).onclick = e => {
-    const b = e.target.closest('[data-v]'); if (!b) return;
-    tmp[['slope', 'brk', 'speed'][i]] = b.dataset.v;
-    [...$(id).children].forEach(c => c.classList.toggle('on', c === b));
-  };
-});
-$('cellSave').onclick = () => {
-  if (!selCell) return;
-  const key = holeKey(curHole());
-  DB.notes[key] = DB.notes[key] || { cells: {}, memo: '' };
-  const prev = DB.notes[key].cells[selCell] || {};
-  DB.notes[key].cells[selCell] = {
-    slope: tmp.slope || prev.slope || '',
-    brk: tmp.brk || prev.brk || '',
-    speed: tmp.speed || prev.speed || '',
-    memo: $('cellMemo').value.trim()
-  };
-  save(); tmp.slope = tmp.brk = tmp.speed = undefined;
-  toast('저장했습니다'); drawNote();
-};
-$('cellDel').onclick = () => {
-  if (!selCell) return;
-  const key = holeKey(curHole());
-  if (DB.notes[key]) { delete DB.notes[key].cells[selCell]; save(); }
-  selCell = null; drawNote();
-};
-$('holeMemoSave').onclick = () => {
-  const key = holeKey(curHole());
-  DB.notes[key] = DB.notes[key] || { cells: {}, memo: '' };
-  DB.notes[key].memo = $('holeMemo').value.trim();
-  save(); toast('홀 메모를 저장했습니다');
-};
-
 /* ---------- 등록 현황 ---------- */
 $('regBtn').onclick = () => {
   const rows = [];
   for (const [k, n] of Object.entries(COURSE.nines)) {
     for (let i = 1; i <= 9; i++) {
-      const p = DB.pts[`${k}-${i}`] || {}, nt = DB.notes[`${k}-${i}`] || { cells: {} };
-      const cells = Object.keys(nt.cells || {}).length;
+      const p = pointsOf({ nine: k, no: i });
       rows.push(`<div class="rg">
         <span class="n">${n.name} ${i}번</span>
-        <span class="b ${p.gc ? 'ok' : ''}">${p.gc ? '그린 ✓' : '그린 —'}</span>
+        <span class="b ${p.gc ? 'ok' : ''}">${p.gc ? (p.gcAuto ? '그린 (내장)' : '그린 ✓') : '그린 —'}</span>
         <span class="b">${p.tee ? '티 ✓' : '티 —'}</span>
-        <span class="b">${cells ? '공략 ' + cells + '칸' : ''}</span>
       </div>`);
     }
   }
