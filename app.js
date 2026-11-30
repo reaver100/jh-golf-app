@@ -2,13 +2,14 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-11-30 17:25';
+const BUILD = '2026-11-30 18:10';
 const $ = id => document.getElementById(id);
 const KEY = 'golf.lassa.v1';
 const Y2M = 0.9144;
 
 /* ---------- 저장 ---------- */
-const DEF = { cfg: { tee: 'white', unit: 'm', nineA: 'mountain', nineB: 'lake' }, pts: {}, notes: {} };
+const DEF = { cfg: { tee: 'white', unit: 'm', nineA: 'mountain', nineB: 'lake', mates: '' },
+  pts: {}, notes: {}, scores: {}, rounds: [] };
 let DB = DEF;
 try {
   const v = JSON.parse(localStorage.getItem(KEY));
@@ -112,6 +113,8 @@ function drawHome() {
     .map(t => `<button class="tee ${DB.cfg.tee === t.id ? 'on' : ''}" data-tee="${t.id}">${t.name}</button>`).join('');
   $('unitBtns').innerHTML = ['m', 'yd']
     .map(u => `<button class="tee ${unit() === u ? 'on' : ''}" data-unit="${u}">${u === 'm' ? '미터' : '야드'}</button>`).join('');
+  $('mates').value = DB.cfg.mates || '';
+  $('mates').onchange = () => { DB.cfg.mates = $('mates').value.trim(); save(); };
   $('ver').textContent = 'v ' + BUILD + ' · ' + COURSE.name + ' ' + COURSE.where;
 }
 $('teeBtns').onclick = e => {
@@ -124,6 +127,10 @@ $('unitBtns').onclick = e => {
 };
 
 $('startBtn').onclick = () => {
+  const hasOld = Object.keys(DB.scores || {}).length > 0;
+  if (hasOld && confirm('지난 스코어가 남아 있습니다. 새 라운드로 지울까요?\n(취소하면 이어서 기록합니다)')) {
+    DB.scores = {}; save();
+  }
   buildRound();
   startGps(); keepAwake(true);
   drawHole(); show('play');
@@ -148,7 +155,7 @@ function drawHole() {
   shotFrom = null; $('shotOut').textContent = '';
   $('shotBtn').textContent = '샷 위치 기록';
   drawDist(); gpsText($('gpsState'));
-  try { drawMap(); } catch (e) {}
+  try { drawMap(); drawPoiDist(); } catch (e) {}
 }
 
 function pointsOf(h) { return DB.pts[holeKey(h)] || {}; }
@@ -176,7 +183,7 @@ function drawDist() {
     const d = Math.round(toUnit(distM(shotFrom, lastPos)));
     $('shotOut').textContent = `친 지점에서 ${d}${uName()}`;
   }
-  try { drawMap(); } catch (e) {}
+  try { drawMap(); drawPoiDist(); } catch (e) {}
 }
 
 $('prevHole').onclick = () => { if (R.i > 0) { R.i--; drawHole(); } };
@@ -326,6 +333,114 @@ function clearCanvas(cv) {
   cv.width = cv.clientWidth; cv.height = cv.clientHeight;
   g.clearRect(0, 0, cv.width, cv.height);
 }
+
+
+/* ---------- 지점별 거리 ---------- */
+function drawPoiDist() {
+  const box = $('poiDist'); if (!box || !R) return;
+  const p = pointsOf(curHole());
+  if (!lastPos) { box.innerHTML = ''; return; }
+  const items = [];
+  (p.pois || []).forEach(o => {
+    const k = POI_KINDS.find(x => x.t === o.t) || { n: o.t, c: '#999' };
+    items.push({ n: k.n, c: k.c, d: distM(lastPos, o) });
+  });
+  if (p.gf) items.push({ n: '그린 앞', c: '#2f9e5f', d: distM(lastPos, p.gf) });
+  if (p.gb) items.push({ n: '그린 뒤', c: '#1d7a46', d: distM(lastPos, p.gb) });
+  items.sort((x, y) => x.d - y.d);
+  box.innerHTML = items.map(x =>
+    `<span class="pd"><i style="background:${x.c}"></i>${x.n}<b>${Math.round(toUnit(x.d))}${uName()}</b></span>`).join('');
+}
+
+/* ---------- 스코어 ---------- */
+function players() {
+  const mates = (DB.cfg.mates || '').split(',').map(s => s.trim()).filter(Boolean).slice(0, 3);
+  return ['나', ...mates];
+}
+function scoreOf(who, key) { return (DB.scores[key] || {})[who] || { s: 0, p: 0 }; }
+function setScore(who, key, v) {
+  DB.scores[key] = DB.scores[key] || {};
+  DB.scores[key][who] = v;
+  save();
+}
+
+function drawScore() {
+  if (!R) return;
+  const key = holeKey(curHole()), par = holeInfo(curHole()).par;
+  $('scoreRows').innerHTML = players().map(w => {
+    const v = scoreOf(w, key);
+    const diff = v.s ? v.s - par : 0;
+    const dtxt = !v.s ? '' : diff === 0 ? ' 파' : diff > 0 ? ` +${diff}` : ` ${diff}`;
+    return `<div class="sc-row">
+      <span class="who">${esc(w)}${dtxt}</span>
+      <span class="st">타수</span>
+      <button class="stp" data-w="${esc(w)}" data-f="s" data-d="-1">−</button>
+      <span class="val">${v.s || '-'}</span>
+      <button class="stp" data-w="${esc(w)}" data-f="s" data-d="1">+</button>
+      <span class="st">퍼트</span>
+      <button class="stp" data-w="${esc(w)}" data-f="p" data-d="-1">−</button>
+      <span class="val">${v.p || '-'}</span>
+      <button class="stp" data-w="${esc(w)}" data-f="p" data-d="1">+</button>
+    </div>`;
+  }).join('');
+}
+$('scoreRows').onclick = e => {
+  const b = e.target.closest('[data-w]'); if (!b) return;
+  const key = holeKey(curHole()), who = b.dataset.w, f = b.dataset.f, d = +b.dataset.d;
+  const v = Object.assign({ s: 0, p: 0 }, scoreOf(who, key));
+  if (f === 's' && !v.s && d > 0) v.s = holeInfo(curHole()).par;    // 처음 누르면 파부터
+  else v[f] = Math.max(0, Math.min(20, (v[f] || 0) + d));
+  setScore(who, key, v);
+  drawScore();
+};
+
+/* 스코어카드 */
+function drawCard() {
+  const ps = players();
+  const head = ['홀', ...R.holes.map((h, i) => i + 1)];
+  const rows = [];
+  rows.push('<tr><th>홀</th>' + R.holes.map((h, i) => `<th>${i + 1}</th>`).join('') +
+            '<th>전</th><th>후</th><th>계</th></tr>');
+  rows.push('<tr><td class="nm">파</td>' + R.holes.map(h => `<td>${holeInfo(h).par}</td>`).join('') +
+            `<td class="sum">${R.holes.slice(0,9).reduce((s,h)=>s+holeInfo(h).par,0)}</td>` +
+            `<td class="sum">${R.holes.slice(9).reduce((s,h)=>s+holeInfo(h).par,0)}</td>` +
+            `<td class="sum">${R.holes.reduce((s,h)=>s+holeInfo(h).par,0)}</td></tr>`);
+  ps.forEach(w => {
+    const cells = R.holes.map(h => {
+      const v = scoreOf(w, holeKey(h)), par = holeInfo(h).par;
+      if (!v.s) return '<td>-</td>';
+      const cl = v.s < par ? 'u' : v.s > par ? 'o' : '';
+      return `<td class="${cl}">${v.s}</td>`;
+    });
+    const sum = ix => R.holes.slice(ix[0], ix[1]).reduce((s, h) => s + (scoreOf(w, holeKey(h)).s || 0), 0);
+    rows.push(`<tr><td class="nm">${esc(w)}</td>${cells.join('')}` +
+      `<td class="sum">${sum([0,9]) || '-'}</td><td class="sum">${sum([9,18]) || '-'}</td>` +
+      `<td class="sum">${sum([0,18]) || '-'}</td></tr>`);
+  });
+  $('cardTable').innerHTML = `<table class="ctab">${rows.join('')}</table>`;
+  drawPast();
+}
+function drawPast() {
+  const list = (DB.rounds || []).slice(-10).reverse();
+  $('pastList').innerHTML = list.length ? list.map(r =>
+    `<div class="past"><span class="d">${r.date}</span>
+     <span>${esc(r.courses)}</span><span class="r">${r.total || '-'}타</span></div>`).join('')
+    : '<div class="note">아직 저장한 라운드가 없습니다</div>';
+}
+$('cardBtn').onclick = () => { drawCard(); show('card'); };
+$('cardBack').onclick = () => { show('play'); drawHole(); };
+$('saveRound').onclick = () => {
+  const total = R.holes.reduce((s, h) => s + (scoreOf('나', holeKey(h)).s || 0), 0);
+  const courses = `${nineOf(DB.cfg.nineA).name}·${nineOf(DB.cfg.nineB).name}`;
+  const d = new Date();
+  const date = `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`;
+  DB.rounds = DB.rounds || [];
+  DB.rounds.push({ date, courses, total, tee: DB.cfg.tee,
+    detail: R.holes.map(h => ({ k: holeKey(h), s: scoreOf('나', holeKey(h)).s || 0, p: scoreOf('나', holeKey(h)).p || 0 })) });
+  save();
+  $('cardNote').textContent = `${date} 라운드를 저장했습니다 (총 ${total}타).`;
+  drawPast();
+};
 
 /* ---------- 위치 등록 ---------- */
 const MARKS = [

@@ -121,3 +121,35 @@ textarea{min-height:84px; resize:vertical; margin-top:8px}
   font-size:13px; color:var(--dim); padding:20px; line-height:1.7}
 .poi-chip{display:inline-block; background:#fff; border:1px solid var(--line); border-radius:999px;
   padding:4px 10px; font-size:11.5px; margin:4px 4px 0 0; font-weight:700}
+
+/* 지점별 거리 */
+.poidist{display:flex; flex-wrap:wrap; gap:6px; margin:0 12px 10px}
+.pd{background:#fff; border:1px solid var(--line); border-radius:999px; padding:7px 12px;
+  font-size:12.5px; font-weight:800}
+.pd b{color:var(--grn); margin-left:5px}
+.pd i{font-style:normal; width:9px; height:9px; border-radius:50%; display:inline-block; margin-right:6px}
+
+/* 스코어 */
+.scorebox{background:var(--card); border:1px solid var(--line); border-radius:16px;
+  margin:0 12px 12px; padding:12px 14px}
+.sc-hd{display:flex; align-items:center; justify-content:space-between; font-size:13px;
+  font-weight:800; color:var(--grn); margin-bottom:8px}
+.chip.dark{background:var(--grn); border-color:var(--grn); color:#fff}
+.sc-row{display:flex; align-items:center; gap:8px; padding:7px 0; border-top:1px solid var(--line)}
+.sc-row:first-child{border-top:0}
+.sc-row .who{font-weight:800; font-size:14px; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.sc-row .st{font-size:11px; color:var(--dim); font-weight:700; margin-right:2px}
+.stp{width:34px; height:34px; border-radius:10px; border:1px solid var(--line); background:#fff;
+  font-size:17px; font-weight:800; color:var(--txt); padding:0}
+.sc-row .val{width:28px; text-align:center; font-size:18px; font-weight:800}
+
+/* 스코어카드 표 */
+.ctab{width:100%; border-collapse:collapse; font-size:12px}
+.ctab th,.ctab td{border:1px solid var(--line); padding:5px 2px; text-align:center}
+.ctab th{background:#eaf3ec; font-weight:800}
+.ctab td.nm{text-align:left; padding-left:6px; font-weight:800; white-space:nowrap}
+.ctab td.sum{background:#f5faf6; font-weight:800}
+.ctab .u{color:#c0392b} .ctab .o{color:#1769aa}
+.past{display:flex; gap:10px; padding:10px 2px; border-bottom:1px solid var(--line); font-size:13px}
+.past .d{font-weight:800; width:92px}
+.past .r{margin-left:auto; color:var(--dim)}

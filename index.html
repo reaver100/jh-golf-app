@@ -7,10 +7,10 @@
 <meta name="theme-color" content="#0b6b3a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="라싸GPS">
-<link rel="manifest" href="manifest.webmanifest?v=3">
+<link rel="manifest" href="manifest.webmanifest?v=4">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 
@@ -36,6 +36,9 @@
 
     <div class="lb" style="margin-top:16px">티</div>
     <div id="teeBtns" class="tees"></div>
+
+    <div class="lb" style="margin-top:16px">같이 치는 사람 (최대 3명, 쉼표로)</div>
+    <input id="mates" type="text" placeholder="예: 김부장, 이과장" autocomplete="off">
 
     <div class="lb" style="margin-top:16px">거리 단위</div>
     <div id="unitBtns" class="tees"></div>
@@ -97,6 +100,13 @@
     <div id="mapHint" class="maphint">그린 위치를 등록하면 홀 그림이 나옵니다</div>
   </div>
 
+  <div id="poiDist" class="poidist"></div>
+
+  <div class="scorebox">
+    <div class="sc-hd"><span>스코어</span><button id="cardBtn" class="chip dark">스코어카드</button></div>
+    <div id="scoreRows"></div>
+  </div>
+
   <div class="shot">
     <button id="shotBtn" class="big">샷 위치 기록</button>
     <div id="shotOut" class="shot-out"></div>
@@ -107,6 +117,22 @@
     <button id="markBtn" class="ghost">📍 이 홀 위치 등록</button>
   </div>
   <button id="endBtn" class="ghost quiet">라운드 끝내기</button>
+</section>
+
+<!-- ================= 스코어카드 ================= -->
+<section id="card" class="screen">
+  <header class="hd">
+    <button id="cardBack" class="nav">◀</button>
+    <h1>스코어카드</h1>
+    <span style="width:38px"></span>
+  </header>
+  <div class="block">
+    <div id="cardTable"></div>
+    <button id="saveRound" class="big">이 라운드 저장</button>
+    <div id="cardNote" class="note"></div>
+    <div class="lb" style="margin-top:18px">지난 라운드</div>
+    <div id="pastList"></div>
+  </div>
 </section>
 
 <!-- ================= 위치 등록 ================= -->
@@ -209,7 +235,7 @@
 </section>
 
 <div id="toast" hidden></div>
-<script src="course.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script src="course.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
