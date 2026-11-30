@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<title>라싸 골프 GPS</title>
+<meta name="theme-color" content="#0b6b3a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="라싸GPS">
+<link rel="manifest" href="manifest.webmanifest?v=1">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+
+<!-- ================= 시작 ================= -->
+<section id="home" class="screen on">
+  <header class="hd">
+    <h1>⛳ 라싸 골프 GPS</h1>
+    <button id="helpBtn" class="chip">도움말</button>
+  </header>
+
+  <div class="block">
+    <div class="lb">오늘 라운드</div>
+    <div class="row2">
+      <div>
+        <div class="sub">앞 9홀</div>
+        <select id="nineA"></select>
+      </div>
+      <div>
+        <div class="sub">뒤 9홀</div>
+        <select id="nineB"></select>
+      </div>
+    </div>
+
+    <div class="lb" style="margin-top:16px">티</div>
+    <div id="teeBtns" class="tees"></div>
+
+    <div class="lb" style="margin-top:16px">거리 단위</div>
+    <div id="unitBtns" class="tees"></div>
+
+    <button id="startBtn" class="big">라운드 시작</button>
+    <div id="homeNote" class="note"></div>
+  </div>
+
+  <div class="block">
+    <div class="lb">그린·티 위치 등록</div>
+    <div class="desc">
+      GPS 거리를 보려면 홀마다 <b>그린 중앙</b> 좌표가 필요합니다.
+      공개 데이터에는 홀별 그린 좌표가 없어, 라운드 중에 직접 등록합니다.
+      그린에 올라가 중앙에서 버튼 한 번이면 그 홀은 끝입니다.
+    </div>
+    <div class="row2">
+      <button id="regBtn" class="ghost">등록 현황 보기</button>
+      <button id="osmBtn" class="ghost">공개 지도에서 가져오기</button>
+    </div>
+    <div id="osmNote" class="note"></div>
+  </div>
+
+  <div class="block">
+    <div class="lb">백업</div>
+    <div class="row2">
+      <button id="expBtn" class="ghost">내보내기</button>
+      <button id="impBtn" class="ghost">가져오기</button>
+    </div>
+    <textarea id="ioBox" hidden placeholder="여기에 붙여넣고 '가져오기'를 한 번 더 누르세요"></textarea>
+    <div id="ioNote" class="note"></div>
+    <div id="ver"></div>
+  </div>
+</section>
+
+<!-- ================= 홀 화면 ================= -->
+<section id="play" class="screen">
+  <header class="hd play-hd">
+    <button id="prevHole" class="nav">◀</button>
+    <div class="hole-t">
+      <div id="holeName">마운틴 1번</div>
+      <div id="holeSub">파 4 · 화이트 290m</div>
+    </div>
+    <button id="nextHole" class="nav">▶</button>
+  </header>
+
+  <div class="dist-wrap">
+    <div class="dist-lb">그린 중앙까지</div>
+    <div id="distMain">--</div>
+    <div class="dist-unit" id="distUnit">m</div>
+    <div class="ends">
+      <div><span class="e-lb">앞</span><span id="distF">-</span></div>
+      <div><span class="e-lb">뒤</span><span id="distB">-</span></div>
+    </div>
+    <div id="gpsState" class="gps">위치 확인 중…</div>
+  </div>
+
+  <div class="shot">
+    <button id="shotBtn" class="big">샷 위치 기록</button>
+    <div id="shotOut" class="shot-out"></div>
+  </div>
+
+  <div class="playrow">
+    <button id="noteBtn" class="ghost">🟢 그린 공략</button>
+    <button id="markBtn" class="ghost">📍 이 홀 위치 등록</button>
+  </div>
+  <button id="endBtn" class="ghost quiet">라운드 끝내기</button>
+</section>
+
+<!-- ================= 위치 등록 ================= -->
+<section id="mark" class="screen">
+  <header class="hd">
+    <button id="markBack" class="nav">◀</button>
+    <h1 id="markTitle">위치 등록</h1>
+    <span style="width:38px"></span>
+  </header>
+  <div class="block">
+    <div class="desc">
+      해당 지점에 <b>서 있는 상태</b>에서 버튼을 누르세요. 현재 GPS 위치가 저장됩니다.
+      그린 중앙만 등록해도 거리 표시는 됩니다.
+    </div>
+    <div id="gpsState2" class="gps"></div>
+    <div id="markList"></div>
+    <button id="markClear" class="ghost quiet">이 홀 등록 전부 지우기</button>
+  </div>
+</section>
+
+<!-- ================= 그린 공략 ================= -->
+<section id="note" class="screen">
+  <header class="hd">
+    <button id="noteBack" class="nav">◀</button>
+    <h1 id="noteTitle">그린 공략</h1>
+    <span style="width:38px"></span>
+  </header>
+  <div class="block">
+    <div class="desc">그린을 9칸으로 나눴습니다. 핀이 있던 칸을 고르고 그때 느낀 라이를 기록해 두세요.</div>
+    <div class="green-wrap">
+      <div class="green-lb">그린 뒤</div>
+      <div id="greenGrid" class="green-grid"></div>
+      <div class="green-lb">그린 앞 (공이 올라오는 쪽)</div>
+    </div>
+
+    <div id="cellEdit" hidden>
+      <div class="lb" id="cellName">앞 · 왼쪽</div>
+      <div class="sub">경사</div>
+      <div class="pick" id="pickSlope"></div>
+      <div class="sub">좌우 흐름</div>
+      <div class="pick" id="pickBreak"></div>
+      <div class="sub">빠르기</div>
+      <div class="pick" id="pickSpeed"></div>
+      <textarea id="cellMemo" placeholder="메모 (예: 핀 뒤쪽은 급격히 떨어짐)"></textarea>
+      <div class="row2">
+        <button id="cellSave" class="big">저장</button>
+        <button id="cellDel" class="ghost">이 칸 지우기</button>
+      </div>
+    </div>
+
+    <div class="lb" style="margin-top:18px">홀 전체 메모</div>
+    <textarea id="holeMemo" placeholder="예: 티샷은 왼쪽 벙커 넘겨서, 그린 앞 턱 주의"></textarea>
+    <button id="holeMemoSave" class="ghost">홀 메모 저장</button>
+  </div>
+</section>
+
+<!-- ================= 등록 현황 ================= -->
+<section id="reg" class="screen">
+  <header class="hd">
+    <button id="regBack" class="nav">◀</button>
+    <h1>등록 현황</h1>
+    <span style="width:38px"></span>
+  </header>
+  <div class="block"><div id="regList"></div></div>
+</section>
+
+<!-- ================= 도움말 ================= -->
+<section id="help" class="screen">
+  <header class="hd">
+    <button id="helpBack" class="nav">◀</button>
+    <h1>도움말</h1>
+    <span style="width:38px"></span>
+  </header>
+  <div class="block">
+    <div class="lb">처음 한 번</div>
+    <div class="desc">
+      1. 라운드 시작 → 홀 화면에서 <b>📍 이 홀 위치 등록</b><br>
+      2. 그린 중앙에 서서 <b>그린 중앙</b> 버튼<br>
+      3. 다음 홀로 넘어가며 반복. 한 바퀴 돌면 라싸GC는 완성됩니다
+    </div>
+    <div class="lb">거리는 얼마나 정확한가요</div>
+    <div class="desc">
+      폰 GPS는 하늘이 트인 곳에서 보통 <b>오차 3~8m</b>입니다. 화면에 현재 오차가 함께 표시되니
+      숫자가 크면(15m 이상) 잠깐 기다렸다 보세요. 고저차는 반영되지 않는 <b>수평 거리</b>입니다.
+    </div>
+    <div class="lb">그린 경사는 자동으로 안 되나요</div>
+    <div class="desc">
+      안 됩니다. 폰 GPS의 높이 오차가 10m 수준이라 그린 경사(수십 cm)는 측정할 수 없습니다.
+      그래서 <b>직접 기록</b>하는 방식입니다. 라운드마다 쌓이면 나만의 공략집이 됩니다.
+    </div>
+    <div class="lb">배터리</div>
+    <div class="desc">
+      GPS를 계속 켜두므로 배터리를 꽤 씁니다. 화면이 꺼지면 측정도 멈추니, 칠 때만 켜서 보세요.
+    </div>
+  </div>
+</section>
+
+<div id="toast" hidden></div>
+<script src="course.js?v=1"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>
