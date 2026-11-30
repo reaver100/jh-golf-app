@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-12-01 05:40';
+const BUILD = '2026-12-01 05:55';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -552,10 +552,14 @@ function drawSat(g, W, H, base, ang, cx, cy, sc) {
 }
 
 function drawMap() {
+  const D = v => { try { document.body.dataset.dm = v; } catch (e) {} };
+  D('start');
   const cv = $('holeMap');
-  if (!cv || !R) return;
+  if (!cv || !R) { D('no cv/R cv=' + !!cv + ' R=' + !!R); return; }
   const h = curHole();
+  D('hole ' + JSON.stringify(h));
   const p = pointsOf(h);
+  D('pts gc=' + !!p.gc + ' tee=' + !!p.tee);
   const hint = $('mapHint');
   if (!p.gc) { hint.hidden = false; hint.textContent = '그린 위치를 등록하면 홀 그림이 나옵니다'; clearCanvas(cv); return; }
   hint.hidden = true;
@@ -601,6 +605,7 @@ function drawMap() {
   const P = v => ({ x: W / 2 + (v.x - cx) * sc, y: H / 2 - (v.y - cy) * sc });
   MAPV = { base, ang, cx, cy, sc, W, H };
 
+  D('sized ' + W + 'x' + H);
   const onSat = drawSat(g, W, H, base, ang, cx, cy, sc);
 
   // 페어웨이 선 (위성 사진에서는 실제 페어웨이가 보이므로 생략)
