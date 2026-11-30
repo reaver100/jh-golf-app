@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-11-30 21:20';
+const BUILD = '2026-11-30 21:35';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -186,6 +186,7 @@ function drawHole() {
   $('shotBtn').textContent = '샷 위치 기록';
   const need = !pointsOf(h).gc;
   $('teeAsk').hidden = !need;
+  $('teeRow').hidden = need;        // 그린이 없으면 위의 안내 상자가 대신 나온다
   $('shotBtn').hidden = need;
   drawDist(); gpsText($('gpsState'));
   try { syncSatBtn(); drawMap(); drawPoiDist(); drawScore(); } catch (e) {}
@@ -223,7 +224,7 @@ $('prevHole').onclick = () => { if (R.i > 0) { R.i--; drawHole(); } };
 $('nextHole').onclick = () => { if (R.i < R.holes.length - 1) { R.i++; drawHole(); } };
 
 /* 티에 서서 누르면: 그 자리를 티로 저장하고 곧바로 그린을 찍게 해준다 */
-$('teeHereBtn').onclick = () => {
+function markTeeHere() {
   if (!lastPos) { toast('위치를 아직 못 잡았습니다'); return; }
   const key = holeKey(curHole());
   const p = DB.pts[key] = DB.pts[key] || {};
@@ -233,9 +234,17 @@ $('teeHereBtn').onclick = () => {
   PK.zf = zfForHole(holeInfo(curHole()).m);
   PK.opened = true;
   PK.needGreen = true;
-  pkOpen(curHole());
-  toast('티 저장됨 — 그린 한가운데를 찍어주세요');
-};
+  if (!p.gc) {                       // 그린을 아직 모르면 찍게 한다
+    PK.needGreen = true;
+    pkOpen(curHole());
+    toast('티 저장됨 — 그린 한가운데를 찍어주세요');
+  } else {                           // 이미 알면 바로 홀 그림만 다시 그린다
+    TAP = null; drawHole();
+    toast('오늘 티 위치로 저장했습니다');
+  }
+}
+$('teeHereBtn').onclick = markTeeHere;
+$('teeHereBtn2').onclick = markTeeHere;
 
 $('shotBtn').onclick = () => {
   if (!lastPos) { toast('위치를 아직 못 잡았습니다'); return; }
