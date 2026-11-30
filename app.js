@@ -2,9 +2,8 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-11-30 18:05';
+const BUILD = '2026-11-30 18:35';
 const $ = id => document.getElementById(id);
-const Y2M = 0.9144;
 const LAST = 'golf.lastCourse';
 
 /* ---------- 저장 (골프장마다 따로) ---------- */
@@ -73,8 +72,7 @@ function distM(a, b) {
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 const unit = () => 'm';          // 거리는 항상 미터
-const toUnit = m => unit() === 'm' ? m : m / Y2M;          // 저장은 항상 미터
-const ydToUnit = yd => unit() === 'm' ? yd * Y2M : yd;
+const toUnit = m => m;                                      // 거리는 언제나 미터
 const uName = () => unit() === 'm' ? 'm' : 'yd';
 
 /* ---------- 라운드 상태 ---------- */
@@ -175,15 +173,15 @@ $('chgCourse').onclick = () => { R = null; stopGps(); drawCourses(); show('cours
 function curHole() { return R.holes[R.i]; }
 function holeInfo(h) {
   const n = nineOf(h.nine);
-  const yd = n[DB.cfg.tee] ? n[DB.cfg.tee][h.no - 1] : null;
-  return { nineName: n.name, par: n.par[h.no - 1], yd };
+  const m = n[DB.cfg.tee] ? n[DB.cfg.tee][h.no - 1] : null;
+  return { nineName: n.name, par: n.par[h.no - 1], m };
 }
 
 function drawHole() {
   const h = curHole(), info = holeInfo(h);
   const teeName = (COURSE.tees.find(t => t.id === DB.cfg.tee) || {}).name || '';
   $('holeName').textContent = `${info.nineName} ${h.no}번 (${R.i + 1}/18)`;
-  $('holeSub').textContent = `파 ${info.par} · ${teeName} ${Math.round(ydToUnit(info.yd))}${uName()}`;
+  $('holeSub').textContent = `파 ${info.par} · ${teeName} ${info.m}${uName()}`;
   shotFrom = null; $('shotOut').textContent = '';
   $('shotBtn').textContent = '샷 위치 기록';
   drawDist(); gpsText($('gpsState'));
@@ -767,12 +765,12 @@ function pkList() {
     : '<b>이 홀은 아직 비어 있습니다.</b><br><span class="dim">지도를 옮겨 홀을 찾은 뒤 그린 중앙부터 찍으세요. 하나라도 찍으면 다음부터는 이 홀만 꽉 차게 보입니다.</span>';
   if (p.tee && p.gc) {
     const d = Math.round(distM(p.tee, p.gc));
-    const card = info.yd ? Math.round(ydToUnit(info.yd)) : null;
+    const card = info.m || null;
     s += `<br><b>티→그린 ${d}m</b>` + (card ? ` <span class="dim">(스코어카드 ${card}m)</span>` : '');
   }
   $('pkList').innerHTML = s;
   $('pkHole').textContent = PK.no + '번';
-  $('pkState').textContent = `파 ${info.par} · ${info.yd ? Math.round(ydToUnit(info.yd)) + 'm' : ''}`;
+  $('pkState').textContent = `파 ${info.par} · ${info.m ? info.m + 'm' : ''}`;
 }
 
 function pkSave(def) {
