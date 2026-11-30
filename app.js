@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-11-30 21:58';
+const BUILD = '2026-11-30 22:10';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -258,16 +258,17 @@ function markTeeHere() {
 function checkTee() {
   const h = curHole(), p = pointsOf(h), info = holeInfo(h);
   const warn = $('teeWarn');
-  if (!p.tee || !p.gc || !info.m) { if (warn) warn.hidden = true; return; }
+  if (!p.tee || !p.gc || !info.m) { warn.hidden = true; $('pickBtn').hidden = true; return; }
   const d = Math.round(distM(p.tee, p.gc));
   const gap = d - info.m;
+  const fix = $('pickBtn');
   if (Math.abs(gap) > 45) {
-    warn.hidden = false;
+    warn.hidden = false; if (fix) fix.hidden = false;
     warn.innerHTML = `티→그린이 <b>${d}m</b>인데 스코어카드는 <b>${info.m}m</b>입니다. ` +
       `그린 위치가 다를 수 있으니 <b>그린 위치 고치기</b>로 확인해 주세요.`;
     toast('그린 위치를 확인해 주세요');
   } else {
-    warn.hidden = true;
+    warn.hidden = true; if (fix) fix.hidden = true;
     toast(`오늘 티 저장됨 — 그린까지 ${d}m (스코어카드 ${info.m}m)`);
   }
 }
@@ -1045,7 +1046,7 @@ function pkInit() {
 }
 try { pkInit(); } catch (e) {}
 
-$('markBtn').onclick = () => { drawMark(); show('mark'); };
+// '이 홀 위치 등록'은 없앴다 — 티는 버튼으로, 그린은 앱에 내장
 $('markBack').onclick = () => { show('play'); drawHole(); };
 $('markList').onclick = async e => {
   const b = e.target.closest('[data-mk]'); if (!b) return;

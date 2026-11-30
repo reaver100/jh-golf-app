@@ -7,10 +7,10 @@
 <meta name="theme-color" content="#0b6b3a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="골프GPS">
-<link rel="manifest" href="manifest.webmanifest?v=20">
+<link rel="manifest" href="manifest.webmanifest?v=21">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="style.css?v=21">
 </head>
 <body>
 
@@ -131,6 +131,7 @@
   </div>
 
   <div id="teeWarn" class="teewarn" hidden></div>
+  <button id="pickBtn" class="ghost fixgreen" hidden>🎯 그린 위치 고치기</button>
   <div class="maptip">지도를 손으로 누르면 <b>내 위치에서 그 지점까지</b> 거리가 나옵니다 (벙커·해저드 등). 다시 누르면 지워집니다.</div>
   <div id="poiDist" class="poidist"></div>
 
@@ -146,8 +147,6 @@
 
   <div class="playrow">
     <button id="noteBtn" class="ghost">🟢 그린 공략</button>
-    <button id="pickBtn" class="ghost">🎯 그린 위치 고치기</button>
-    <button id="markBtn" class="ghost">📍 이 홀 위치 등록</button>
   </div>
   <button id="endBtn" class="ghost quiet">라운드 끝내기</button>
 </section>
@@ -311,7 +310,7 @@
 </section>
 
 <div id="toast" hidden></div>
-<script src="course.js?v=20"></script>
-<script src="app.js?v=20"></script>
+<script src="course.js?v=21"></script>
+<script src="app.js?v=21"></script>
 </body>
 </html>

@@ -231,3 +231,5 @@ textarea{min-height:84px; resize:vertical; margin-top:8px}
 
 .teewarn{margin:0 12px 10px; background:#fff4f2; border:1px solid #f0c4bb; color:#9b3b28;
   border-radius:12px; padding:10px 12px; font-size:12px; line-height:1.65; font-weight:600}
+
+.fixgreen{margin:0 12px 10px; width:calc(100% - 24px)}
