@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-11-30 19:20';
+const BUILD = '2026-11-30 19:35';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -797,11 +797,20 @@ function pkSave(def) {
   const pt = { lat: +PK.lat.toFixed(7), lng: +PK.lng.toFixed(7) };
   if (def.k) { p[def.k] = pt; PK.last = { key, k: def.k }; }
   else { (p.pois = p.pois || []).push(Object.assign({ t: def.t }, pt)); PK.last = { key, poi: true }; }
-  save(); drawPick(); pkList();
+  save();
+  if (def.k === 'tee' && !p.gc) {              // 티를 찍었는데 그린이 아직이면
+    PK.lat = pt.lat; PK.lng = pt.lng;
+    PK.zf = zfForHole(holeInfo({ nine: PK.nine, no: PK.no }).m);
+    PK.needGreen = true;
+    drawPick(); pkList();
+    toast('티 저장됨 — 이제 그린 한가운데를 찍으세요');
+    return;
+  }
+  drawPick(); pkList();
   if (PK.needGreen && def.k === 'gc') {
     PK.needGreen = false;
-    toast('그린 저장됨 — 거리 표시됩니다');
-    if (R) { show('play'); drawHole(); }
+    if (R && $('play')) { toast('그린 저장됨 — 거리 표시됩니다'); show('play'); drawHole(); }
+    else toast('그린 저장됨');
     return;
   }
   toast(def.n + ' 찍었습니다');
