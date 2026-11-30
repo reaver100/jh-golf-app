@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-11-30 18:10';
+const BUILD = '2026-11-30 18:35';
 const $ = id => document.getElementById(id);
 const KEY = 'golf.lassa.v1';
 const Y2M = 0.9144;
@@ -155,7 +155,7 @@ function drawHole() {
   shotFrom = null; $('shotOut').textContent = '';
   $('shotBtn').textContent = '샷 위치 기록';
   drawDist(); gpsText($('gpsState'));
-  try { drawMap(); drawPoiDist(); } catch (e) {}
+  try { drawMap(); drawPoiDist(); drawScore(); } catch (e) {}
 }
 
 function pointsOf(h) { return DB.pts[holeKey(h)] || {}; }
