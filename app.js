@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-12-01 02:10';
+const BUILD = '2026-12-01 02:25';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -182,7 +182,7 @@ function startGps() {
   watchId = navigator.geolocation.watchPosition(
     p => {
       lastPos = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy || 99 };
-      drawDist(); gpsText($('gpsState')); gpsText($('gpsState2'));
+      drawDist(); gpsText($('gpsState')); syncTeeBtn(); gpsText($('gpsState2'));
     },
     err => {
       const m = err.code === 1 ? '위치 권한이 꺼져 있습니다. 주소창 왼쪽 자물쇠(또는 ⓘ) → 권한에서 위치를 허용해 주세요.'
@@ -288,7 +288,7 @@ function drawHole() {
   $('teeRow').hidden = need;        // 그린이 없으면 위의 안내 상자가 대신 나온다
   $('shotBtn').hidden = need;
   try { checkTee(); syncEndBtn(); } catch (e) {}
-  drawDist(); gpsText($('gpsState'));
+  drawDist(); gpsText($('gpsState')); syncTeeBtn();
   try { drawScore(); } catch (e) {}
   try { syncSatBtn(); drawMap(); drawPoiDist(); } catch (e) {}
 }
@@ -332,6 +332,7 @@ function pointsOf(h) {
 
 function drawDist() {
   if (!R || !$('play').classList.contains('on')) return;
+  try { syncTeeBtn(); } catch (e) {}
   const p = pointsOf(curHole());
   const show1 = (el, pt) => {
     const d = (lastPos && pt) ? distM(lastPos, pt) : null;
@@ -359,9 +360,26 @@ function drawDist() {
 $('prevHole').onclick = () => { if (R.i > 0) { R.i--; drawHole(); } };
 $('nextHole').onclick = () => { if (R.i < R.holes.length - 1) { R.i++; drawHole(); } };
 
+/* 티 근처에서만 버튼이 살아 있게 한다 — 그린까지 거리가 홀 길이와 비슷할 때 */
+function syncTeeBtn() {
+  const b = $('teeHereBtn2'); if (!b || !R) return;
+  const p = pointsOf(curHole()), info = holeInfo(curHole());
+  const d = (lastPos && p.gc) ? distM(lastPos, p.gc) : null;
+  const near = d != null && info.m && Math.abs(d - info.m) <= 45;
+  b.classList.toggle('off', !near);
+  b.textContent = near ? '📍 지금 화이트 티에 있습니다'
+    : (d == null ? '📍 위치를 잡는 중입니다' : '📍 티에 서면 눌러 주세요');
+}
+
 /* 티에 서서 누르면: 그 자리를 티로 저장하고 곧바로 그린을 찍게 해준다 */
 function markTeeHere() {
   if (!lastPos) { toast('위치를 아직 못 잡았습니다'); return; }
+  const info0 = holeInfo(curHole()), p0 = pointsOf(curHole());
+  if (p0.gc && info0.m) {
+    const d0 = Math.round(distM(lastPos, p0.gc));
+    if (Math.abs(d0 - info0.m) > 45 &&
+        !confirm(`여기서 그린까지 ${d0}m인데 이 홀은 ${info0.m}m입니다.\n티에서 꽤 떨어진 자리인데 여기를 티로 저장할까요?`)) return;
+  }
   const key = holeKey(curHole());
   const p = DB.pts[key] = DB.pts[key] || {};
   p.tee = { lat: +lastPos.lat.toFixed(7), lng: +lastPos.lng.toFixed(7) };
