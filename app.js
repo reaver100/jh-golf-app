@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-12-01 01:25';
+const BUILD = '2026-12-01 01:35';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -342,10 +342,10 @@ function drawDist() {
     $('distUnit').textContent = '그린 중앙 위치가 아직 없습니다';
   } else if (!lastPos) {
     $('distMain').textContent = '--';
-    $('distUnit').textContent = uName();
+    $('distUnit').textContent = '그린 중앙까지';
   } else {
     $('distMain').textContent = Math.round(toUnit(distM(lastPos, p.gc)));
-    $('distUnit').textContent = uName();
+    $('distUnit').textContent = '그린 중앙까지';
   }
   show1($('distF'), p.gf); show1($('distB'), p.gb);
 
