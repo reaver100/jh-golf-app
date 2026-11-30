@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-12-01 00:35';
+const BUILD = '2026-12-01 00:50';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -90,6 +90,24 @@ const pickCourse = e => {
 $('courseList').onclick = pickCourse;
 $('courseSuggest').onclick = pickCourse;
 
+/* 지난 라운드 한 건 지우기 */
+$('allRounds').onclick = e => {
+  const b = e.target.closest('[data-del]'); if (!b) return;
+  const cid = b.dataset.del, date = b.dataset.d, total = +b.dataset.t, at = b.dataset.at;
+  const cname = (COURSES[cid] || {}).name || '';
+  if (!confirm(`${date} ${cname} ${total}타 기록을 지울까요?\n되돌릴 수 없습니다.`)) return;
+  const key = 'golf.' + cid + '.v1';
+  let v = null;
+  try { v = JSON.parse(localStorage.getItem(key)); } catch (err) {}
+  if (!v || !Array.isArray(v.rounds)) return;
+  const i = v.rounds.findIndex(r => (at ? String(r.at) === at : (r.date === date && r.total === total)));
+  if (i < 0) { toast('이미 지워진 기록입니다'); drawAllRounds(); return; }
+  v.rounds.splice(i, 1);
+  try { localStorage.setItem(key, JSON.stringify(v)); } catch (err) { toast('지우지 못했습니다'); return; }
+  if (COURSE && COURSE.id === cid) DB.rounds = v.rounds;      // 열려 있는 골프장이면 메모리도 맞춘다
+  drawAllRounds(); toast('지웠습니다');
+};
+
 /* 골프장마다 저장소가 따로라 전부 읽어서 날짜순으로 모은다 */
 function drawAllRounds() {
   const out = [];
@@ -104,6 +122,8 @@ function drawAllRounds() {
         <span class="rd">${esc(r.date)}</span>
         <span class="rc"><b>${esc(r.cname)}</b><i>${esc(r.courses || '')}</i></span>
         <span class="rt">${r.total}타</span>
+        <button class="rx" type="button" data-del="${r.cid}" data-at="${r.at || ''}"
+          data-d="${esc(r.date)}" data-t="${r.total}" aria-label="삭제">×</button>
       </div>`).join('')
     : '<div class="dim">아직 저장한 라운드가 없습니다. 라운드를 마치고 스코어카드에서 저장하면 여기에 쌓입니다.</div>';
 }
@@ -816,7 +836,7 @@ $('saveRound').onclick = () => {
   const d = new Date();
   const date = `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`;
   DB.rounds = DB.rounds || [];
-  DB.rounds.push({ date, courses, total, tee: DB.cfg.tee,
+  DB.rounds.push({ at: Date.now(), date, courses, total, tee: DB.cfg.tee,
     detail: R.holes.map(h => ({ k: holeKey(h), s: scoreOf(me, holeKey(h)).s || 0, p: scoreOf(me, holeKey(h)).p || 0 })) });
   save();
   $('cardNote').textContent = `${date} 라운드를 저장했습니다 (총 ${total}타).`;
