@@ -237,3 +237,19 @@ textarea{min-height:84px; resize:vertical; margin-top:8px}
 .ghost.quiet.off{opacity:.45; font-weight:600}
 
 .big.off{background:#9bb3a4}
+
+/* 골프장 검색 */
+.srchwrap{position:relative}
+#courseSearch{margin:0}
+.suggest{margin-top:8px; display:grid; gap:8px}
+.nohit{font-size:12.5px; color:var(--dim); line-height:1.7; padding:10px 2px}
+#showAll{margin-top:10px}
+#courseList{margin-top:10px}
+.rlist{display:grid; gap:8px}
+.rrow{display:flex; align-items:center; gap:10px; background:#fff; border:1px solid var(--line);
+  border-radius:12px; padding:11px 13px}
+.rrow .rd{font-size:12px; color:var(--dim); font-weight:700; width:84px; flex:0 0 auto}
+.rrow .rc{flex:1; min-width:0}
+.rrow .rc b{display:block; font-size:14px; font-weight:800}
+.rrow .rc i{display:block; font-size:11.5px; color:var(--dim); font-style:normal; font-weight:600}
+.rrow .rt{font-size:16px; font-weight:800; color:var(--grn)}

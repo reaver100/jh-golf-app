@@ -7,6 +7,7 @@ COURSES.lassa = {
   id: 'lassa',
   name: '라싸GC',
   where: '경기 포천시 이동면 제비울2길 161',
+  aliases: ['라싸', '라싸CC', '라싸골프클럽', 'LASSA', '포천'],
   holes: 27,
   center: { lat: 37.99295, lng: 127.38216 },
   tees: [

@@ -7,10 +7,10 @@
 <meta name="theme-color" content="#0b6b3a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="골프GPS">
-<link rel="manifest" href="manifest.webmanifest?v=28">
+<link rel="manifest" href="manifest.webmanifest?v=29">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=28">
+<link rel="stylesheet" href="style.css?v=29">
 </head>
 <body>
 
@@ -22,9 +22,20 @@
   </header>
 
   <div class="block">
-    <div class="lb">골프장 선택</div>
-    <div id="courseList" class="clist"></div>
-    <div class="note">고른 골프장의 등록 지점·스코어는 따로 저장됩니다.</div>
+    <div class="lb">골프장 찾기</div>
+    <div class="srchwrap">
+      <input id="courseSearch" type="search" placeholder="골프장 이름을 입력하세요 (예: 라싸)"
+             autocomplete="off" autocapitalize="off" spellcheck="false">
+      <div id="courseSuggest" class="suggest" hidden></div>
+    </div>
+    <button id="showAll" class="ghost">등록 골프장 전체보기</button>
+    <div id="courseList" class="clist" hidden></div>
+    <div id="courseNote" class="note"></div>
+  </div>
+
+  <div class="block">
+    <div class="lb">지난 라운드</div>
+    <div id="allRounds" class="rlist"></div>
   </div>
 </section>
 
@@ -270,7 +281,7 @@
 </section>
 
 <div id="toast" hidden></div>
-<script src="course.js?v=28"></script>
-<script src="app.js?v=28"></script>
+<script src="course.js?v=29"></script>
+<script src="app.js?v=29"></script>
 </body>
 </html>

@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-11-30 23:55';
+const BUILD = '2026-12-01 00:20';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -38,17 +38,75 @@ function openCourse(id) {
   drawHome(); show('home');
 }
 
-function drawCourses() {
-  $('courseList').innerHTML = Object.values(COURSES).map(c => {
-    const n = Object.keys(c.nines).length * 9;
-    return `<button class="ccard" data-c="${c.id}" type="button">
-      <b>${esc(c.name)}</b><span>${n}홀 · ${esc(c.where)}</span></button>`;
-  }).join('');
+function courseHits(q) {
+  const s = (q || '').trim().toLowerCase();
+  const all = Object.values(COURSES);
+  if (!s) return all;
+  return all.filter(c =>
+    (c.name || '').toLowerCase().includes(s) ||
+    (c.where || '').toLowerCase().includes(s) ||
+    (c.aliases || []).some(x => String(x).toLowerCase().includes(s)));
 }
-$('courseList').onclick = e => {
+
+function cardHtml(c) {
+  const n = Object.keys(c.nines).length * 9;
+  return `<button class="ccard" data-c="${c.id}" type="button">
+    <b>${esc(c.name)}</b><span>${n}홀 · ${esc(c.where)}</span></button>`;
+}
+
+function drawCourses() {
+  $('courseList').innerHTML = Object.values(COURSES).map(cardHtml).join('');
+  $('courseNote').textContent = `등록된 골프장 ${Object.keys(COURSES).length}곳`;
+  drawAllRounds();
+}
+
+/* 입력하는 대로 후보를 보여준다 */
+function drawSuggest() {
+  const q = $('courseSearch').value;
+  const box = $('courseSuggest');
+  if (!q.trim()) { box.hidden = true; box.innerHTML = ''; return; }
+  const hits = courseHits(q);
+  box.hidden = false;
+  box.innerHTML = hits.length
+    ? hits.map(cardHtml).join('')
+    : `<div class="nohit">'${esc(q)}'에 맞는 골프장이 없습니다. 말씀해 주시면 추가해 드립니다.</div>`;
+}
+
+$('courseSearch').addEventListener('input', drawSuggest);
+$('courseSearch').addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  const hits = courseHits($('courseSearch').value);
+  if (hits.length) openCourse(hits[0].id);
+});
+$('showAll').onclick = () => {
+  const list = $('courseList');
+  list.hidden = !list.hidden;
+  $('showAll').textContent = list.hidden ? '등록 골프장 전체보기' : '목록 접기';
+};
+const pickCourse = e => {
   const b = e.target.closest('[data-c]'); if (!b) return;
   openCourse(b.dataset.c);
 };
+$('courseList').onclick = pickCourse;
+$('courseSuggest').onclick = pickCourse;
+
+/* 골프장마다 저장소가 따로라 전부 읽어서 날짜순으로 모은다 */
+function drawAllRounds() {
+  const out = [];
+  Object.values(COURSES).forEach(c => {
+    let v = null;
+    try { v = JSON.parse(localStorage.getItem('golf.' + c.id + '.v1')); } catch (e) {}
+    (v && v.rounds || []).forEach(r => out.push(Object.assign({ cname: c.name, cid: c.id }, r)));
+  });
+  out.sort((x, y) => String(y.date).localeCompare(String(x.date)));
+  $('allRounds').innerHTML = out.length
+    ? out.map(r => `<div class="rrow">
+        <span class="rd">${esc(r.date)}</span>
+        <span class="rc"><b>${esc(r.cname)}</b><i>${esc(r.courses || '')}</i></span>
+        <span class="rt">${r.total}타</span>
+      </div>`).join('')
+    : '<div class="dim">아직 저장한 라운드가 없습니다. 라운드를 마치고 스코어카드에서 저장하면 여기에 쌓입니다.</div>';
+}
 
 /* ---------- 공통 ---------- */
 function show(id) {
