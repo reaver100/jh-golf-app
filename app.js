@@ -2,12 +2,12 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-12-01 02:40';
+const BUILD = '2026-12-01 03:00';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
 /* ---------- 저장 (골프장마다 따로) ---------- */
-const DEF = { cfg: { tee: 'white', unit: 'm', nineA: '', nineB: '', mates: '', sat: true },
+const DEF = { cfg: { tee: 'white', unit: 'm', nineA: '', nineB: '', mates: '', sat: true, drive: 200 },
   pts: {}, notes: {}, scores: {}, rounds: [] };
 let COURSE = null, KEY = '', DB = JSON.parse(JSON.stringify(DEF));
 const save = () => {
@@ -23,6 +23,7 @@ function openCourse(id) {
   const def = JSON.parse(JSON.stringify(DEF));
   def.cfg.nineA = nines[0]; def.cfg.nineB = nines[1] || nines[0];
   def.cfg.tee = (COURSE.tees[0] || {}).id || 'white';
+  def.cfg.drive = 200;
   DB = def;
   try {
     const v = JSON.parse(localStorage.getItem(KEY));
@@ -221,6 +222,11 @@ function drawHome() {
 
   $('teeBtns').innerHTML = COURSE.tees
     .map(t => `<button class="tee ${DB.cfg.tee === t.id ? 'on' : ''}" data-tee="${t.id}">${t.name}</button>`).join('');
+  $('driveLen').value = DB.cfg.drive || 200;
+  $('driveLen').onchange = () => {
+    const v = Math.max(80, Math.min(330, +$('driveLen').value || 200));
+    DB.cfg.drive = v; $('driveLen').value = v; save();
+  };
   $('mates').value = DB.cfg.mates || '';
   $('mates').onchange = () => { DB.cfg.mates = $('mates').value.trim(); save(); };
   $('homeCourse').textContent = COURSE.name;
@@ -701,6 +707,28 @@ function drawMap() {
     g.beginPath(); g.roundRect(mid.x - w / 2, mid.y - 11, w, 22, 11); g.fill(); g.stroke();
     g.fillStyle = '#0b6b3a'; g.fillText(txt, mid.x, mid.y + 5);
   }
+  // 드라이버 낙하 지점 (티에서 설정 거리만큼)
+  const drv = +DB.cfg.drive || 0;
+  if (gr && tee && drv > 20) {
+    const tot = distM(p.gc, p.tee);
+    if (drv < tot - 15) {
+      const t = (tot - drv) / tot;                       // 그린 기준 비율
+      const v = { x: gr.v.x + (tee.v.x - gr.v.x) * t, y: gr.v.y + (tee.v.y - gr.v.y) * t };
+      const q = P(v);
+      g.strokeStyle = '#ffd34d'; g.lineWidth = 2.5; g.setLineDash([4, 4]);
+      g.beginPath(); g.arc(q.x, q.y, 13, 0, 7); g.stroke(); g.setLineDash([]);
+      g.fillStyle = '#ffd34d';
+      g.beginPath(); g.arc(q.x, q.y, 3.5, 0, 7); g.fill();
+      const txt = `드라이버 ${drv}m · 남은 ${Math.round(tot - drv)}m`;
+      g.font = '800 11.5px system-ui'; g.textAlign = 'center';
+      const w = g.measureText(txt).width + 14;
+      const bx = Math.max(w / 2 + 6, Math.min(W - w / 2 - 6, q.x));
+      g.fillStyle = 'rgba(60,45,5,.82)'; g.strokeStyle = '#ffd34d'; g.lineWidth = 1.2;
+      g.beginPath(); g.roundRect(bx - w / 2, q.y + 16, w, 20, 10); g.fill(); g.stroke();
+      g.fillStyle = '#ffe9a3'; g.fillText(txt, bx, q.y + 30);
+    }
+  }
+
   // 손으로 누른 지점까지 직선거리
   if (TAP && lastPos) {
     const q = P(rot(toXY(base, TAP)));
