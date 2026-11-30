@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-11-30 22:20';
+const BUILD = '2026-11-30 22:30';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -183,7 +183,7 @@ function drawHole() {
   $('holeName').textContent = `${info.nineName} ${h.no}번 (${R.i + 1}/18)`;
   $('holeSub').textContent = `파 ${info.par} · ${teeName} ${info.m}${uName()}`;
   shotFrom = null; TAP = null; $('shotOut').textContent = '';
-  $('shotBtn').textContent = '샷 위치 기록';
+  $('shotBtn').textContent = '📏 샷 거리 측정';
   const need = !pointsOf(h).gc;
   $('teeAsk').hidden = !need;
   $('teeRow').hidden = need;        // 그린이 없으면 위의 안내 상자가 대신 나온다
@@ -279,11 +279,11 @@ $('shotBtn').onclick = () => {
   if (!lastPos) { toast('위치를 아직 못 잡았습니다'); return; }
   if (!shotFrom) {
     shotFrom = { lat: lastPos.lat, lng: lastPos.lng };
-    $('shotBtn').textContent = '샷 위치 다시 기록';
-    $('shotOut').textContent = '친 지점 기록됨 — 공 있는 곳으로 가면 거리가 나옵니다';
+    $('shotBtn').textContent = '📏 여기서 다시 측정';
+    $('shotOut').textContent = '친 자리를 찍었습니다 — 공 있는 곳으로 가면 몇 m 쳤는지 나옵니다';
   } else {
     shotFrom = { lat: lastPos.lat, lng: lastPos.lng };
-    $('shotOut').textContent = '친 지점 다시 기록됨';
+    $('shotOut').textContent = '이 자리에서 다시 측정합니다';
   }
 };
 
