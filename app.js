@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-11-30 18:55';
+const BUILD = '2026-11-30 19:10';
 const $ = id => document.getElementById(id);
 const KEY = 'golf.lassa.v1';
 const Y2M = 0.9144;
@@ -391,29 +391,45 @@ $('scoreRows').onclick = e => {
 /* 스코어카드 */
 function drawCard() {
   const ps = players();
-  const head = ['홀', ...R.holes.map((h, i) => i + 1)];
-  const rows = [];
-  rows.push('<tr><th>홀</th>' + R.holes.map((h, i) => `<th>${i + 1}</th>`).join('') +
-            '<th>전</th><th>후</th><th>계</th></tr>');
-  rows.push('<tr><td class="nm">파</td>' + R.holes.map(h => `<td>${holeInfo(h).par}</td>`).join('') +
-            `<td class="sum">${R.holes.slice(0,9).reduce((s,h)=>s+holeInfo(h).par,0)}</td>` +
-            `<td class="sum">${R.holes.slice(9).reduce((s,h)=>s+holeInfo(h).par,0)}</td>` +
-            `<td class="sum">${R.holes.reduce((s,h)=>s+holeInfo(h).par,0)}</td></tr>`);
-  ps.forEach(w => {
-    const cells = R.holes.map(h => {
-      const v = scoreOf(w, holeKey(h)), par = holeInfo(h).par;
-      if (!v.s) return '<td>-</td>';
-      const cl = v.s < par ? 'u' : v.s > par ? 'o' : '';
-      return `<td class="${cl}">${v.s}</td>`;
-    });
-    const sum = ix => R.holes.slice(ix[0], ix[1]).reduce((s, h) => s + (scoreOf(w, holeKey(h)).s || 0), 0);
-    rows.push(`<tr><td class="nm">${esc(w)}</td>${cells.join('')}` +
-      `<td class="sum">${sum([0,9]) || '-'}</td><td class="sum">${sum([9,18]) || '-'}</td>` +
-      `<td class="sum">${sum([0,18]) || '-'}</td></tr>`);
-  });
-  $('cardTable').innerHTML = `<table class="ctab">${rows.join('')}</table>`;
+  const half = (title, from, to) => {
+    const hs = R.holes.slice(from, to);
+    const head = `<tr><th>홀</th>${hs.map((h, i) => `<th>${from + i + 1}</th>`).join('')}<th>계</th></tr>`;
+    const parRow = `<tr><td class="nm">파</td>${hs.map(h => `<td>${holeInfo(h).par}</td>`).join('')}` +
+      `<td class="sum">${hs.reduce((s, h) => s + holeInfo(h).par, 0)}</td></tr>`;
+    const rows = ps.map(w => {
+      const cells = hs.map(h => {
+        const v = scoreOf(w, holeKey(h)), par = holeInfo(h).par;
+        if (!v.s) return '<td>-</td>';
+        const cl = v.s < par ? 'u' : v.s > par ? 'o' : '';
+        return `<td class="${cl}">${v.s}</td>`;
+      }).join('');
+      const sum = hs.reduce((s, h) => s + (scoreOf(w, holeKey(h)).s || 0), 0);
+      return `<tr><td class="nm">${esc(w)}</td>${cells}<td class="sum">${sum || '-'}</td></tr>`;
+    }).join('');
+    return `<div class="ct-lb">${title}</div><table class="ctab">${head}${parRow}${rows}</table>`;
+  };
+
+  const totals = ps.map(w => {
+    const played = R.holes.filter(h => scoreOf(w, holeKey(h)).s);
+    const t = played.reduce((s, h) => s + scoreOf(w, holeKey(h)).s, 0);
+    const parSum = played.reduce((s, h) => s + holeInfo(h).par, 0);
+    const d = t - parSum;
+    const dt = !t ? '' : d === 0 ? 'E' : d > 0 ? `+${d}` : `${d}`;
+    const putts = R.holes.reduce((s, h) => s + (scoreOf(w, holeKey(h)).p || 0), 0);
+    return `<div class="tot"><span class="tn">${esc(w)}</span>
+      <span class="tv">${t || '-'}타</span>
+      <span class="td ${d < 0 ? 'u' : d > 0 ? 'o' : ''}">${dt}</span>
+      <span class="tp">퍼트 ${putts || '-'}</span>
+      <span class="th">${played.length}홀</span></div>`;
+  }).join('');
+
+  $('cardTable').innerHTML =
+    half(`전반 · ${nineOf(DB.cfg.nineA).name}`, 0, 9) +
+    half(`후반 · ${nineOf(DB.cfg.nineB).name}`, 9, 18) +
+    `<div class="ct-lb">합계</div><div class="tots">${totals}</div>`;
   drawPast();
 }
+
 function drawPast() {
   const list = (DB.rounds || []).slice(-10).reverse();
   $('pastList').innerHTML = list.length ? list.map(r =>
