@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-12-01 01:50';
+const BUILD = '2026-12-01 02:00';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -625,15 +625,17 @@ function drawMap() {
     g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); g.setLineDash([]);
   }
 
-  // 그린
+  // 홀컵 — 깃발만 (그린 모양은 위성 사진이 보여준다)
   const gp = P(gr.v);
-  g.fillStyle = '#2f9e5f'; g.strokeStyle = '#1d7a46'; g.lineWidth = 2;
-  g.beginPath(); g.ellipse(gp.x, gp.y, Math.max(16, 14 * sc), Math.max(12, 11 * sc), 0, 0, 7); g.fill(); g.stroke();
-  // 깃대
-  g.strokeStyle = '#13201a'; g.lineWidth = 2;
-  g.beginPath(); g.moveTo(gp.x, gp.y); g.lineTo(gp.x, gp.y - 18); g.stroke();
-  g.fillStyle = '#e8b422';
-  g.beginPath(); g.moveTo(gp.x, gp.y - 18); g.lineTo(gp.x + 13, gp.y - 13); g.lineTo(gp.x, gp.y - 8); g.fill();
+  g.strokeStyle = '#ffffff'; g.lineWidth = 3;
+  g.beginPath(); g.moveTo(gp.x, gp.y); g.lineTo(gp.x, gp.y - 26); g.stroke();
+  g.strokeStyle = '#13201a'; g.lineWidth = 1.4;
+  g.beginPath(); g.moveTo(gp.x, gp.y); g.lineTo(gp.x, gp.y - 26); g.stroke();
+  g.fillStyle = '#ff3b30'; g.strokeStyle = '#ffffff'; g.lineWidth = 1.5;
+  g.beginPath(); g.moveTo(gp.x, gp.y - 26); g.lineTo(gp.x + 17, gp.y - 20); g.lineTo(gp.x, gp.y - 14);
+  g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#ffffff'; g.strokeStyle = '#13201a'; g.lineWidth = 1.6;   // 홀컵 자리
+  g.beginPath(); g.arc(gp.x, gp.y, 4, 0, 7); g.fill(); g.stroke();
 
   // 그린 앞/뒤 (직접 찍은 것만 — 자동 계산분은 그린 원과 겹쳐 지저분하다)
   [['gf', '앞'], ['gb', '뒤']].forEach(([k, lb]) => {
