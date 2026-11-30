@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>코스 등록 도구</title>
+<style>
+  html,body{margin:0;background:#0b1410;color:#e8f2ec;font:13px/1.4 system-ui}
+  #wrap{position:relative;display:inline-block}
+  canvas{display:block}
+  #info{position:absolute;left:8px;top:8px;background:rgba(5,16,11,.84);padding:6px 9px;
+        border-radius:7px;font:700 12px/1.5 ui-monospace,monospace;white-space:pre}
+  #out{padding:8px;font:700 13px ui-monospace,monospace;color:#9fe3b8}
+</style></head><body>
+<div id="wrap"><canvas id="cv"></canvas><div id="info"></div></div>
+<div id="out">지도를 클릭하면 좌표가 여기 나옵니다</div>
+<script src="course.js?v=42"></script>
+<script>
+const KEY = 'D46B136E-92F7-4752-BB06-0692A1C86BC1';
+const Q = new URLSearchParams(location.search);
+const C = COURSES[Q.get('course') || 'lassa'];
+const NINE = Q.get('nine') || 'mountain';
+const HOLE = +(Q.get('h') || 1);
+const TEEQ = Q.get('tee') || '';            // "1:lat,lng;2:lat,lng" 검증용
+const ALL  = Q.get('all') === '1';
+const R = 111320, rad = Math.PI / 180;
+const MERC = {
+  px: (lat, lng, z) => { const w = 256 * (1 << z);
+    return { x: (lng + 180) / 360 * w, y: (1 - Math.asinh(Math.tan(lat * rad)) / Math.PI) / 2 * w }; },
+  ll: (x, y, z) => { const w = 256 * (1 << z);
+    return { lat: Math.atan(Math.sinh(Math.PI * (1 - 2 * y / w))) * 180 / Math.PI, lng: x / w * 360 - 180 }; }
+};
+const distM = (a, b) => { const la = (a.lat + b.lat) / 2 * rad;
+  return Math.hypot((b.lat - a.lat) * R, (b.lng - a.lng) * R * Math.cos(la)); };
+const cup = (n, i) => C.cups[n][i - 1];
+const offi = (n, i) => C.nines[n].white[i - 1];
+const turns = (n, i) => (C.turns && C.turns[n + '-' + i]) || [];
+
+const tq = {};
+TEEQ.split(';').filter(Boolean).forEach(s => {
+  const [h, ll] = s.split(':'); const [a, b] = ll.split(',').map(Number);
+  tq[+h] = { lat: a, lng: b };
+});
+
+/* 화면 설정: 그린 중심, 반지름 = 공식거리 + 여유 */
+let base, span, W, H;
+if (ALL) {
+  const pts = [];
+  for (let i = 1; i <= 9; i++) { pts.push(cup(NINE, i)); if (tq[i]) pts.push(tq[i]); turns(NINE, i).forEach(t => pts.push(t)); }
+  const la = pts.reduce((s, p) => s + p.lat, 0) / pts.length;
+  const ln = pts.reduce((s, p) => s + p.lng, 0) / pts.length;
+  base = { lat: la, lng: ln };
+  span = 2 * Math.max(...pts.map(p => distM(base, p))) + 160;
+  W = H = 1000;
+} else {
+  base = cup(NINE, HOLE);
+  span = 2 * (offi(NINE, HOLE) + 110);
+  W = H = Math.max(420, Math.min(1000, Math.round(span / 1.15)));
+}
+const cv = document.getElementById('cv');
+const dpr = 1;                                  // 계산을 단순하게 유지
+cv.width = W; cv.height = H; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+const g = cv.getContext('2d');
+const mpp = span / W;                           // 미터/픽셀
+const sc = 1 / mpp;                             // 픽셀/미터
+const cosL = Math.cos(base.lat * rad);
+const toXY = p => ({ x: (p.lng - base.lng) * R * cosL, y: (p.lat - base.lat) * R });
+const P = p => { const v = toXY(p); return { x: W / 2 + v.x * sc, y: H / 2 - v.y * sc }; };
+const LL = (X, Y) => ({
+  lat: base.lat + ((H / 2 - Y) * mpp) / R,
+  lng: base.lng + ((X - W / 2) * mpp) / (R * cosL)
+});
+
+/* 위성 타일 */
+let z = Math.round(Math.log2(sc * 156543.033928 * cosL));
+z = Math.max(12, Math.min(19, z));
+const resInv = (1 << z) * 256 / (2 * Math.PI * 6378137 * cosL);
+const world = 256 * (1 << z);
+const m0 = MERC.px(base.lat, base.lng, z);
+const k = sc / resInv;
+let pend = 0;
+function draw() {
+  g.clearRect(0, 0, W, H);
+  g.save();
+  g.translate(W / 2, H / 2); g.scale(k, k); g.translate(-m0.x, -m0.y);
+  const half = W / 2 / k;
+  const t0x = Math.floor((m0.x - half) / 256), t1x = Math.floor((m0.x + half) / 256);
+  const t0y = Math.floor((m0.y - half) / 256), t1y = Math.floor((m0.y + half) / 256);
+  for (let ty = t0y; ty <= t1y; ty++) for (let tx = t0x; tx <= t1x; tx++) {
+    const im = tile(z, tx, ty); if (im) g.drawImage(im, tx * 256, ty * 256, 256.6, 256.6);
+  }
+  g.restore();
+  overlay();
+}
+const cache = {};
+function tile(zz, tx, ty) {
+  const key = zz + '/' + tx + '/' + ty;
+  if (cache[key] !== undefined) return cache[key];
+  const im = new Image();
+  cache[key] = null; pend++;
+  im.onload = () => { cache[key] = im; pend--; draw(); };
+  im.onerror = () => { pend--; };
+  im.src = 'https://api.vworld.kr/req/wmts/1.0.0/' + KEY + '/Satellite/' + zz + '/' + ty + '/' + tx + '.jpeg';
+  return null;
+}
+
+function ring(p, r, col, lw) {
+  const q = P(p); g.strokeStyle = col; g.lineWidth = lw || 2;
+  g.beginPath(); g.arc(q.x, q.y, r, 0, 7); g.stroke();
+}
+function label(p, t, col, dy) {
+  const q = P(p); g.font = '800 13px system-ui'; g.textAlign = 'center';
+  const w = g.measureText(t).width + 10;
+  g.fillStyle = 'rgba(5,16,11,.82)';
+  g.beginPath(); g.roundRect(q.x - w / 2, q.y + (dy || -26), w, 19, 9); g.fill();
+  g.fillStyle = col; g.fillText(t, q.x, q.y + (dy || -26) + 14);
+}
+function overlay() {
+  const holes = ALL ? [1,2,3,4,5,6,7,8,9] : [HOLE];
+  /* 100m 격자 */
+  g.strokeStyle = 'rgba(255,255,255,.14)'; g.lineWidth = 1;
+  for (let d = -span; d <= span; d += 100) {
+    const x = W / 2 + d * sc, y = H / 2 - d * sc;
+    g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke();
+    g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke();
+  }
+  holes.forEach(i => {
+    const gc = cup(NINE, i), of = offi(NINE, i);
+    /* 공식 거리 원 — 화이트 티는 반드시 이 선 위에 있다 */
+    if (!ALL) {
+      const tr = turns(NINE, i);
+      const rr = tr.length ? of - distM(tr[tr.length - 1], gc) : of;   // 꺾임 있으면 티~꺾임 길이
+      const cen = tr.length ? tr[tr.length - 1] : gc;
+      ring(cen, rr * sc, 'rgba(255,215,60,.85)', 2);
+      ring(cen, (rr - 15) * sc, 'rgba(255,215,60,.3)', 1);
+      ring(cen, (rr + 15) * sc, 'rgba(255,215,60,.3)', 1);
+    }
+    /* 그린 */
+    ring(gc, Math.max(6, 14 * sc), '#4fc3ff', 3);
+    label(gc, 'G' + i + ' ' + of + 'm', '#9fdcff');
+    /* 꺾임 */
+    turns(NINE, i).forEach((t, j) => { ring(t, 7, '#ffd24a', 3); label(t, '꺾' + i, '#ffe9a8', 16); });
+    /* 후보 티 */
+    if (tq[i]) {
+      const q = P(tq[i]);
+      g.strokeStyle = '#ff6b6b'; g.lineWidth = 2; g.setLineDash([7, 6]);
+      g.beginPath(); g.moveTo(q.x, q.y);
+      turns(NINE, i).forEach(t => { const w = P(t); g.lineTo(w.x, w.y); });
+      const e = P(gc); g.lineTo(e.x, e.y); g.stroke(); g.setLineDash([]);
+      ring(tq[i], 9, '#ff6b6b', 3);
+      label(tq[i], 'T' + i, '#ffc4c4', 16);
+    }
+  });
+  const txt = (ALL ? NINE + ' 전체' : NINE + ' ' + HOLE + '번 (공식 ' + offi(NINE, HOLE) + 'm)')
+    + '\n중심 ' + base.lat.toFixed(5) + ', ' + base.lng.toFixed(5)
+    + '\n' + mpp.toFixed(4) + ' m/px   z' + z + '   ' + W + 'x' + H
+    + '\n노란원 = 공식거리(여기 위에 티가 있다)';
+  document.getElementById('info').textContent = txt;
+}
+cv.onclick = e => {
+  const r = cv.getBoundingClientRect();
+  const p = LL(e.clientX - r.left, e.clientY - r.top);
+  const gc = cup(NINE, HOLE), tr = turns(NINE, HOLE);
+  let d = 0, prev = p;
+  tr.forEach(t => { d += distM(prev, t); prev = t; });
+  d += distM(prev, gc);
+  document.getElementById('out').textContent =
+    p.lat.toFixed(5) + ', ' + p.lng.toFixed(5) + '  → 그린까지 ' + Math.round(d) + 'm (공식 ' + offi(NINE, HOLE) + 'm)';
+};
+draw();
+</script></body></html>
