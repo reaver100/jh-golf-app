@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-12-01 04:10';
+const BUILD = '2026-12-01 04:40';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -306,6 +306,12 @@ function cupOf(nine, no) {
   const c = COURSE && COURSE.cups && COURSE.cups[nine];
   return c ? c[no - 1] : null;
 }
+
+/* 등록된 화이트 티. 티 버튼을 누르면 그날 위치로 덮어쓴다. */
+function teeOf(nine, no) {
+  const t = COURSE && COURSE.teeW && COURSE.teeW[nine];
+  return (t && t[no - 1]) || null;
+}
 /* 직접 찍은 값이 우선, 없으면 앱에 들어 있는 홀컵 좌표 */
 const GREEN_R = 12;            // 그린 앞뒤를 중앙에서 ±12m로 잡는다 (깊이 약 24m)
 
@@ -315,6 +321,10 @@ function pointsOf(h) {
   if (!p.gc) {
     const c = cupOf(h.nine, h.no);
     if (c) p = Object.assign({}, p0, { gc: c, gcAuto: true });
+  }
+  if (!p.tee) {
+    const t = teeOf(h.nine, h.no);
+    if (t) p = Object.assign({}, p, { tee: t, teeAuto: true });
   }
   // 앞/뒤를 따로 찍지 않았으면 홀 방향으로 중앙에서 앞뒤로 벌려 잡는다
   if (p.gc && (!p.gf || !p.gb)) {
