@@ -7,10 +7,10 @@
 <meta name="theme-color" content="#0b6b3a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="라싸GPS">
-<link rel="manifest" href="manifest.webmanifest?v=1">
+<link rel="manifest" href="manifest.webmanifest?v=2">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 
@@ -92,6 +92,11 @@
     <div id="gpsState" class="gps">위치 확인 중…</div>
   </div>
 
+  <div class="mapbox">
+    <canvas id="holeMap"></canvas>
+    <div id="mapHint" class="maphint">그린 위치를 등록하면 홀 그림이 나옵니다</div>
+  </div>
+
   <div class="shot">
     <button id="shotBtn" class="big">샷 위치 기록</button>
     <div id="shotOut" class="shot-out"></div>
@@ -118,6 +123,10 @@
     </div>
     <div id="gpsState2" class="gps"></div>
     <div id="markList"></div>
+    <div class="lb" style="margin-top:18px">코스 지점 추가 (그림에 표시됩니다)</div>
+    <div class="desc">벙커·해저드 옆에 서서 누르면 그 자리가 홀 그림에 찍힙니다. 여러 개 넣을 수 있습니다.</div>
+    <div id="poiBtns" class="tees" style="margin-top:10px"></div>
+    <div id="poiList" class="note"></div>
     <button id="markClear" class="ghost quiet">이 홀 등록 전부 지우기</button>
   </div>
 </section>
@@ -200,7 +209,7 @@
 </section>
 
 <div id="toast" hidden></div>
-<script src="course.js?v=1"></script>
-<script src="app.js?v=1"></script>
+<script src="course.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

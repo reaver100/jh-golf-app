@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-11-30 17:30';
+const BUILD = '2026-11-30 17:05';
 const $ = id => document.getElementById(id);
 const KEY = 'golf.lassa.v1';
 const Y2M = 0.9144;
@@ -148,6 +148,7 @@ function drawHole() {
   shotFrom = null; $('shotOut').textContent = '';
   $('shotBtn').textContent = '샷 위치 기록';
   drawDist(); gpsText($('gpsState'));
+  try { drawMap(); } catch (e) {}
 }
 
 function pointsOf(h) { return DB.pts[holeKey(h)] || {}; }
@@ -175,6 +176,7 @@ function drawDist() {
     const d = Math.round(toUnit(distM(shotFrom, lastPos)));
     $('shotOut').textContent = `친 지점에서 ${d}${uName()}`;
   }
+  try { drawMap(); } catch (e) {}
 }
 
 $('prevHole').onclick = () => { if (R.i > 0) { R.i--; drawHole(); } };
@@ -191,6 +193,139 @@ $('shotBtn').onclick = () => {
     $('shotOut').textContent = '친 지점 다시 기록됨';
   }
 };
+
+
+/* ---------- 홀 그림 (위에서 내려다본 모식도) ---------- */
+const POI_KINDS = [
+  { t: 'bunker',  n: '벙커',   c: '#e2c879', s: '#b79a45' },
+  { t: 'hazard',  n: '해저드', c: '#5aa9e6', s: '#2f7bb5' },
+  { t: 'dogleg',  n: '꺾이는 곳', c: '#b98cf0', s: '#7f5bbd' },
+  { t: 'ob',      n: 'OB·위험', c: '#f08c8c', s: '#c05454' }
+];
+
+/* 위도/경도를 미터 좌표로 (기준점 중심) */
+function toXY(c, p) {
+  const rad = Math.PI / 180;
+  return {
+    x: (p.lng - c.lng) * 111320 * Math.cos(c.lat * rad),
+    y: (p.lat - c.lat) * 111320
+  };
+}
+
+function drawMap() {
+  const cv = $('holeMap');
+  if (!cv || !R) return;
+  const p = pointsOf(curHole());
+  const hint = $('mapHint');
+  if (!p.gc) { hint.hidden = false; hint.textContent = '그린 위치를 등록하면 홀 그림이 나옵니다'; clearCanvas(cv); return; }
+  hint.hidden = true;
+
+  const pts = [];
+  const add = (pt, kind) => { if (pt) pts.push({ pt, kind }); };
+  add(p.gc, 'green'); add(p.gf, 'gf'); add(p.gb, 'gb'); add(p.tee, 'tee');
+  (p.pois || []).forEach(o => add(o, o.t));
+  if (lastPos) add(lastPos, 'me');
+
+  // 기준: 그린. 위쪽이 '그린 방향'이 되도록 회전
+  const base = p.gc;
+  const from = lastPos || p.tee || p.gb;
+  const f = toXY(base, from);
+  const ang = Math.atan2(-f.x, -f.y);              // from -> green 방향을 위로
+  const rot = (v) => ({
+    x: v.x * Math.cos(ang) - v.y * Math.sin(ang),
+    y: v.x * Math.sin(ang) + v.y * Math.cos(ang)
+  });
+  const list = pts.map(o => ({ ...o, v: rot(toXY(base, o.pt)) }));
+
+  // 화면 맞추기
+  const W = cv.clientWidth, H = cv.clientHeight, dpr = window.devicePixelRatio || 1;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, W, H);
+
+  const pad = 34;
+  let minX = 0, maxX = 0, minY = 0, maxY = 0;
+  list.forEach(o => {
+    minX = Math.min(minX, o.v.x); maxX = Math.max(maxX, o.v.x);
+    minY = Math.min(minY, o.v.y); maxY = Math.max(maxY, o.v.y);
+  });
+  const spanX = Math.max(60, maxX - minX), spanY = Math.max(60, maxY - minY);
+  const sc = Math.min((W - pad * 2) / spanX, (H - pad * 2) / spanY);
+  const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+  const P = v => ({ x: W / 2 + (v.x - cx) * sc, y: H / 2 - (v.y - cy) * sc });
+
+  // 페어웨이 선
+  const me = list.find(o => o.kind === 'me'), gr = list.find(o => o.kind === 'green');
+  const tee = list.find(o => o.kind === 'tee');
+  g.strokeStyle = '#cfe3d4'; g.lineWidth = 26; g.lineCap = 'round';
+  if (tee && gr) { const a = P(tee.v), b = P(gr.v); g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); }
+  if (me && gr) {
+    const a = P(me.v), b = P(gr.v);
+    g.strokeStyle = '#8fc6a2'; g.lineWidth = 2; g.setLineDash([6, 6]);
+    g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); g.setLineDash([]);
+  }
+
+  // 그린
+  const gp = P(gr.v);
+  g.fillStyle = '#2f9e5f'; g.strokeStyle = '#1d7a46'; g.lineWidth = 2;
+  g.beginPath(); g.ellipse(gp.x, gp.y, Math.max(16, 14 * sc), Math.max(12, 11 * sc), 0, 0, 7); g.fill(); g.stroke();
+  // 깃대
+  g.strokeStyle = '#13201a'; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(gp.x, gp.y); g.lineTo(gp.x, gp.y - 18); g.stroke();
+  g.fillStyle = '#e8b422';
+  g.beginPath(); g.moveTo(gp.x, gp.y - 18); g.lineTo(gp.x + 13, gp.y - 13); g.lineTo(gp.x, gp.y - 8); g.fill();
+
+  // 그린 앞/뒤
+  [['gf', '앞'], ['gb', '뒤']].forEach(([k, lb]) => {
+    const o = list.find(x => x.kind === k); if (!o) return;
+    const q = P(o.v);
+    g.fillStyle = '#ffffffcc'; g.strokeStyle = '#1d7a46';
+    g.beginPath(); g.arc(q.x, q.y, 7, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = '#13201a'; g.font = '700 10px system-ui'; g.textAlign = 'center';
+    g.fillText(lb, q.x, q.y + 3);
+  });
+
+  // 코스 지점
+  list.forEach(o => {
+    const kind = POI_KINDS.find(k => k.t === o.kind); if (!kind) return;
+    const q = P(o.v);
+    g.fillStyle = kind.c; g.strokeStyle = kind.s; g.lineWidth = 2;
+    g.beginPath(); g.arc(q.x, q.y, 11, 0, 7); g.fill(); g.stroke();
+  });
+
+  // 티
+  if (tee) {
+    const q = P(tee.v);
+    g.fillStyle = '#4b5d52';
+    g.fillRect(q.x - 9, q.y - 6, 18, 12);
+    g.fillStyle = '#fff'; g.font = '700 9px system-ui'; g.textAlign = 'center';
+    g.fillText('티', q.x, q.y + 3);
+  }
+
+  // 내 위치
+  if (me) {
+    const q = P(me.v);
+    g.fillStyle = '#ffffff'; g.strokeStyle = '#c0392b'; g.lineWidth = 3;
+    g.beginPath(); g.arc(q.x, q.y, 9, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = '#c0392b';
+    g.beginPath(); g.arc(q.x, q.y, 4, 0, 7); g.fill();
+    // 남은 거리
+    const d = Math.round(toUnit(distM(lastPos, p.gc)));
+    const mid = { x: (q.x + gp.x) / 2, y: (q.y + gp.y) / 2 };
+    const txt = d + uName();
+    g.font = '800 13px system-ui'; g.textAlign = 'center';
+    const w = g.measureText(txt).width + 12;
+    g.fillStyle = '#ffffffe8'; g.strokeStyle = '#cfe3d4'; g.lineWidth = 1;
+    g.beginPath(); g.roundRect(mid.x - w / 2, mid.y - 11, w, 22, 11); g.fill(); g.stroke();
+    g.fillStyle = '#0b6b3a'; g.fillText(txt, mid.x, mid.y + 5);
+  }
+}
+function clearCanvas(cv) {
+  const g = cv.getContext('2d');
+  cv.width = cv.clientWidth; cv.height = cv.clientHeight;
+  g.clearRect(0, 0, cv.width, cv.height);
+}
 
 /* ---------- 위치 등록 ---------- */
 const MARKS = [
@@ -214,8 +349,31 @@ function drawMark() {
   `<div class="mk"><div><div class="nm">공개 지도에서 가져오기</div>
      <div class="st">가까운 그린을 자동으로 (OpenStreetMap)</div></div>
      <button data-mk="osm" class="done">시도</button></div>`;
+  $('poiBtns').innerHTML = POI_KINDS.map(k =>
+    `<button class="tee" data-poi="${k.t}" style="border-color:${k.s}">${k.n}</button>`).join('');
+  const pois = (pointsOf(h).pois || []);
+  $('poiList').innerHTML = pois.length
+    ? pois.map((o, i) => `<span class="poi-chip">${(POI_KINDS.find(k => k.t === o.t) || {}).n || o.t}
+        <b data-del="${i}" style="color:#c0392b; margin-left:4px">×</b></span>`).join('')
+    : '아직 없음';
   gpsText($('gpsState2'));
 }
+
+$('poiBtns').onclick = e => {
+  const b = e.target.closest('[data-poi]'); if (!b) return;
+  if (!lastPos) { toast('위치를 아직 못 잡았습니다'); return; }
+  const key = holeKey(curHole());
+  DB.pts[key] = DB.pts[key] || {};
+  DB.pts[key].pois = DB.pts[key].pois || [];
+  DB.pts[key].pois.push({ t: b.dataset.poi, lat: lastPos.lat, lng: lastPos.lng });
+  save(); drawMark();
+  toast((POI_KINDS.find(k => k.t === b.dataset.poi) || {}).n + ' 지점을 추가했습니다');
+};
+$('poiList').onclick = e => {
+  const b = e.target.closest('[data-del]'); if (!b) return;
+  const key = holeKey(curHole());
+  if (DB.pts[key] && DB.pts[key].pois) { DB.pts[key].pois.splice(+b.dataset.del, 1); save(); drawMark(); }
+};
 
 $('markBtn').onclick = () => { drawMark(); show('mark'); };
 $('markBack').onclick = () => { drawHole(); show('play'); };
