@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-12-01 01:35';
+const BUILD = '2026-12-01 01:50';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -548,8 +548,12 @@ function drawMap() {
   g.clearRect(0, 0, W, H);
 
   const pad = 20;
+  // 화면에 담을 범위: 그린 ~ 내 위치(없으면 티). 걸어갈수록 저절로 확대된다
+  const anchor = list.find(o => o.kind === 'me') || list.find(o => o.kind === 'tee');
+  const fit = list.filter(o => o.kind === 'green' || o.kind === 'gf' || o.kind === 'gb');
+  if (anchor) fit.push(anchor);
   let minX = 0, maxX = 0, minY = 0, maxY = 0;
-  list.forEach(o => {
+  (fit.length ? fit : list).forEach(o => {
     minX = Math.min(minX, o.v.x); maxX = Math.max(maxX, o.v.x);
     minY = Math.min(minY, o.v.y); maxY = Math.max(maxY, o.v.y);
   });
@@ -592,14 +596,15 @@ function drawMap() {
   }
 
   // 홀 주변만 남기고 바깥은 눌러준다 (주차장·옆 홀이 눈에 안 띄게)
-  if (onSat && gr && tee) {
-    const tot = Math.hypot(tee.v.x - gr.v.x, tee.v.y - gr.v.y) || 1;
-    const ux = (tee.v.x - gr.v.x) / tot, uy = (tee.v.y - gr.v.y) / tot;
+  const back = me || tee;                       // 코리더의 아래쪽 끝
+  if (onSat && gr && back) {
+    const tot = Math.hypot(back.v.x - gr.v.x, back.v.y - gr.v.y) || 1;
+    const ux = (back.v.x - gr.v.x) / tot, uy = (back.v.y - gr.v.y) / tot;
     const nx = -uy, ny = ux;
     const hw = Math.max(45, Math.min(95, tot * 0.26));   // 코리더 반폭(m)
     const ex = 40;                                        // 그린 뒤·티 뒤 여유(m)
     const a1 = { x: gr.v.x - ux * ex, y: gr.v.y - uy * ex };
-    const b1 = { x: tee.v.x + ux * ex, y: tee.v.y + uy * ex };
+    const b1 = { x: back.v.x + ux * ex, y: back.v.y + uy * ex };
     const c1 = P({ x: a1.x + nx * hw, y: a1.y + ny * hw });
     const c2 = P({ x: b1.x + nx * hw, y: b1.y + ny * hw });
     const c3 = P({ x: b1.x - nx * hw, y: b1.y - ny * hw });
