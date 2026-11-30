@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-11-30 21:35';
+const BUILD = '2026-11-30 21:50';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -188,11 +188,22 @@ function drawHole() {
   $('teeAsk').hidden = !need;
   $('teeRow').hidden = need;        // 그린이 없으면 위의 안내 상자가 대신 나온다
   $('shotBtn').hidden = need;
+  try { checkTee(); } catch (e) {}
   drawDist(); gpsText($('gpsState'));
   try { syncSatBtn(); drawMap(); drawPoiDist(); drawScore(); } catch (e) {}
 }
 
-function pointsOf(h) { return DB.pts[holeKey(h)] || {}; }
+function cupOf(nine, no) {
+  const c = COURSE && COURSE.cups && COURSE.cups[nine];
+  return c ? c[no - 1] : null;
+}
+/* 직접 찍은 값이 우선, 없으면 앱에 들어 있는 홀컵 좌표 */
+function pointsOf(h) {
+  const p = DB.pts[holeKey(h)] || {};
+  if (p.gc) return p;
+  const c = cupOf(h.nine, h.no);
+  return c ? Object.assign({}, p, { gc: c, gcAuto: true }) : p;
+}
 
 function drawDist() {
   if (!R || !$('play').classList.contains('on')) return;
@@ -239,7 +250,25 @@ function markTeeHere() {
     toast('티 저장됨 — 그린 한가운데를 찍어주세요');
   } else {                           // 이미 알면 바로 홀 그림만 다시 그린다
     TAP = null; drawHole();
-    toast('오늘 티 위치로 저장했습니다');
+    checkTee();
+  }
+}
+
+/* 티→그린이 공식 거리와 크게 다르면 그린 좌표가 의심스럽다 */
+function checkTee() {
+  const h = curHole(), p = pointsOf(h), info = holeInfo(h);
+  const warn = $('teeWarn');
+  if (!p.tee || !p.gc || !info.m) { if (warn) warn.hidden = true; return; }
+  const d = Math.round(distM(p.tee, p.gc));
+  const gap = d - info.m;
+  if (Math.abs(gap) > 45) {
+    warn.hidden = false;
+    warn.innerHTML = `티→그린이 <b>${d}m</b>인데 스코어카드는 <b>${info.m}m</b>입니다. ` +
+      `그린 위치가 다를 수 있으니 <b>그린 위치 고치기</b>로 확인해 주세요.`;
+    toast('그린 위치를 확인해 주세요');
+  } else {
+    warn.hidden = true;
+    toast(`오늘 티 저장됨 — 그린까지 ${d}m (스코어카드 ${info.m}m)`);
   }
 }
 $('teeHereBtn').onclick = markTeeHere;
@@ -783,7 +812,7 @@ function drawPick() {
   }
 
   const Q = o => { const q = MERC.px(o.lat, o.lng, z); return { x: q.x * s + ox, y: q.y * s + oy }; };
-  const p = DB.pts[pkKey()] || {};
+  const p = pointsOf({ nine: PK.nine, no: PK.no });
   g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 5;
 
   if (p.tee && p.gc) {
@@ -842,7 +871,7 @@ function drawPick() {
 }
 
 function pkList() {
-  const p = DB.pts[pkKey()] || {};
+  const p = pointsOf({ nine: PK.nine, no: PK.no });
   const nm = { gc: '그린 중앙', gf: '그린 앞', gb: '그린 뒤', tee: '티' };
   const on = Object.keys(nm).filter(k => p[k]).map(k => nm[k]);
   const np = (p.pois || []).length;
@@ -896,7 +925,7 @@ function zfForHole(m) {
 
 /* 이 홀에 찍힌 지점들이 화면에 꽉 차도록 맞춘다 */
 function pkFit() {
-  const p = DB.pts[pkKey()] || {};
+  const p = pointsOf({ nine: PK.nine, no: PK.no });
   const list = [p.gc, p.gf, p.gb, p.tee].filter(Boolean).concat(p.pois || []);
   if (!list.length) return false;
   const { W, H } = pkSize();
