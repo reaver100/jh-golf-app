@@ -1,7 +1,7 @@
 /* 라싸 골프 GPS - 서비스 워커 (오프라인에서도 동작) */
-const SHELL = 'golf-shell-v38';
-const FILES = ['./', './index.html', './style.css?v=38', './app.js?v=38', './course.js?v=38',
-  './manifest.webmanifest?v=38', './icon-192.png', './icon-512.png', './icon-maskable.png'];
+const SHELL = 'golf-shell-v39';
+const FILES = ['./', './index.html', './style.css?v=39', './app.js?v=39', './course.js?v=39',
+  './manifest.webmanifest?v=39', './icon-192.png', './icon-512.png', './icon-maskable.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

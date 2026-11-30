@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-12-01 02:25';
+const BUILD = '2026-12-01 02:40';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -285,7 +285,7 @@ function drawHole() {
   $('shotBtn').textContent = '📏 샷 거리 측정';
   const need = !pointsOf(h).gc;
   $('teeAsk').hidden = !need;
-  $('teeRow').hidden = need;        // 그린이 없으면 위의 안내 상자가 대신 나온다
+  $('teeHereBtn2').hidden = need;   // 그린이 없으면 위의 안내 상자가 대신 나온다
   $('shotBtn').hidden = need;
   try { checkTee(); syncEndBtn(); } catch (e) {}
   drawDist(); gpsText($('gpsState')); syncTeeBtn();
@@ -367,8 +367,7 @@ function syncTeeBtn() {
   const d = (lastPos && p.gc) ? distM(lastPos, p.gc) : null;
   const near = d != null && info.m && Math.abs(d - info.m) <= 45;
   b.classList.toggle('off', !near);
-  b.textContent = near ? '📍 지금 화이트 티에 있습니다'
-    : (d == null ? '📍 위치를 잡는 중입니다' : '📍 티에 서면 눌러 주세요');
+  b.textContent = near ? '📍 화이트 티' : (d == null ? '위치 확인 중' : '티에서 누르기');
 }
 
 /* 티에 서서 누르면: 그 자리를 티로 저장하고 곧바로 그린을 찍게 해준다 */
