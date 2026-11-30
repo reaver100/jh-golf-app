@@ -1,20 +1,29 @@
 /* 라싸 골프 GPS - 서비스 워커 (오프라인에서도 동작) */
-const SHELL = 'golf-shell-v7';
-const FILES = ['./', './index.html', './style.css?v=7', './app.js?v=7', './course.js?v=7',
-  './manifest.webmanifest?v=7', './icon-192.png', './icon-512.png', './icon-maskable.png'];
+const SHELL = 'golf-shell-v8';
+const FILES = ['./', './index.html', './style.css?v=8', './app.js?v=8', './course.js?v=8',
+  './manifest.webmanifest?v=8', './icon-192.png', './icon-512.png', './icon-maskable.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
-    .then(ks => Promise.all(ks.filter(k => k.indexOf('golf-') === 0 && k !== SHELL).map(k => caches.delete(k))))
+    .then(ks => Promise.all(ks.filter(k => k.indexOf('golf-') === 0 && k !== SHELL && k !== 'golf-tiles').map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
-  if (new URL(req.url).origin !== self.location.origin) return;   // 공개 지도 조회는 그대로 통과
+  const u = new URL(req.url);
+  if (u.hostname === 'api.vworld.kr') {                           // 위성 타일: 캐시 우선
+    e.respondWith(caches.open('golf-tiles').then(c =>
+      c.match(req).then(hit => hit || fetch(req).then(res => {
+        if (res && (res.ok || res.type === 'opaque')) c.put(req, res.clone());
+        return res;
+      }).catch(() => hit))));
+    return;
+  }
+  if (u.origin !== self.location.origin) return;                  // 그 밖의 외부 요청은 통과
   e.respondWith(
     fetch(new Request(req.url, { cache: 'no-store' }))
       .then(res => { if (res && res.ok) caches.open(SHELL).then(c => c.put(req, res.clone())); return res; })

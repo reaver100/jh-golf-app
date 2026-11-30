@@ -2,13 +2,13 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-11-30 19:10';
+const BUILD = '2026-11-30 17:25';
 const $ = id => document.getElementById(id);
 const KEY = 'golf.lassa.v1';
 const Y2M = 0.9144;
 
 /* ---------- 저장 ---------- */
-const DEF = { cfg: { tee: 'white', unit: 'm', nineA: 'mountain', nineB: 'lake', mates: '' },
+const DEF = { cfg: { tee: 'white', unit: 'm', nineA: 'mountain', nineB: 'lake', mates: '', sat: true },
   pts: {}, notes: {}, scores: {}, rounds: [] };
 let DB = DEF;
 try {
@@ -149,7 +149,7 @@ function drawHole() {
   shotFrom = null; $('shotOut').textContent = '';
   $('shotBtn').textContent = '샷 위치 기록';
   drawDist(); gpsText($('gpsState'));
-  try { drawMap(); drawPoiDist(); drawScore(); } catch (e) {}
+  try { syncSatBtn(); drawMap(); drawPoiDist(); drawScore(); } catch (e) {}
 }
 
 function pointsOf(h) { return DB.pts[holeKey(h)] || {}; }
@@ -213,6 +213,88 @@ function toXY(c, p) {
   };
 }
 
+/* ---------- 위성 지도 (브이월드 / 국토교통부) ---------- */
+const VWORLD_KEY = 'D46B136E-92F7-4752-BB06-0692A1C86BC1';
+const SAT = { cache: new Map(), timer: null, hadTile: false };
+const satOn = () => DB.cfg.sat !== false;
+
+function satRedraw() {
+  clearTimeout(SAT.timer);
+  SAT.timer = setTimeout(() => {
+    const pl = document.getElementById('play');
+    if (pl && pl.classList.contains('on')) drawMap();
+  }, 80);
+}
+
+function satTile(z, x, y) {
+  const n = 1 << z;
+  if (x < 0 || y < 0 || x >= n || y >= n) return null;
+  const url = 'https://api.vworld.kr/req/wmts/1.0.0/' + VWORLD_KEY + '/Satellite/' + z + '/' + y + '/' + x + '.jpeg';
+  let im = SAT.cache.get(url);
+  if (im) return im.ready ? im : null;
+  im = new Image();                       // crossOrigin 설정하지 않음(픽셀을 읽지 않으므로)
+  im.ready = false;
+  im.onload = () => { im.ready = true; satRedraw(); };
+  im.onerror = () => { im.ready = false; };
+  im.src = url;
+  SAT.cache.set(url, im);
+  if (SAT.cache.size > 500) SAT.cache.delete(SAT.cache.keys().next().value);
+  return null;
+}
+
+/* 캔버스의 회전·축척에 맞춰 위성 타일을 깔아준다. 그린 방향이 위로 돌아간 상태 그대로. */
+function drawSat(g, W, H, base, ang, cx, cy, sc) {
+  if (!satOn() || !VWORLD_KEY) return false;
+  const rad = Math.PI / 180, cosL = Math.cos(base.lat * rad);
+  const dpr = window.devicePixelRatio || 1;
+  let z = Math.round(Math.log2(sc * dpr * 156543.033928 * cosL));
+  z = Math.max(12, Math.min(19, z));
+  const resInv = (1 << z) * 256 / (2 * Math.PI * 6378137 * cosL);   // 머케이터 픽셀/미터
+  const world = 256 * (1 << z);
+  const m0 = {
+    x: (base.lng + 180) / 360 * world,
+    y: (1 - Math.asinh(Math.tan(base.lat * rad)) / Math.PI) / 2 * world
+  };
+  const k = sc / resInv;
+  const cs = Math.cos(ang), sn = Math.sin(ang);
+  const e = W / 2 - cx * sc, f = H / 2 + cy * sc;
+  const A = k * cs, B = -k * sn, C = k * sn, D = k * cs;
+
+  // 화면 네 귀퉁이를 머케이터 픽셀로 되돌려 필요한 타일 범위를 구한다
+  let mnx = Infinity, mxx = -Infinity, mny = Infinity, mxy = -Infinity;
+  [[0, 0], [W, 0], [0, H], [W, H]].forEach(([X, Y]) => {
+    const px = X - e, py = Y - f;
+    const dx = (px * cs - py * sn) / k, dy = (px * sn + py * cs) / k;
+    mnx = Math.min(mnx, m0.x + dx); mxx = Math.max(mxx, m0.x + dx);
+    mny = Math.min(mny, m0.y + dy); mxy = Math.max(mxy, m0.y + dy);
+  });
+  const t0x = Math.floor(mnx / 256), t1x = Math.floor(mxx / 256);
+  const t0y = Math.floor(mny / 256), t1y = Math.floor(mxy / 256);
+  if ((t1x - t0x + 1) * (t1y - t0y + 1) > 64) return false;        // 과한 요청 방지
+
+  let drew = false;
+  g.save();
+  g.beginPath(); g.rect(0, 0, W, H); g.clip();
+  g.transform(A, B, C, D, e, f);
+  for (let ty = t0y; ty <= t1y; ty++) {
+    for (let tx = t0x; tx <= t1x; tx++) {
+      const im = satTile(z, tx, ty);
+      if (!im) continue;
+      g.drawImage(im, tx * 256 - m0.x, ty * 256 - m0.y, 256.6, 256.6);  // 이음새 방지
+      drew = true;
+    }
+  }
+  g.restore();
+  if (drew) {
+    g.fillStyle = 'rgba(8,24,14,.16)';                              // 표식이 묻히지 않게 살짝 눌러줌
+    g.fillRect(0, 0, W, H);
+    g.fillStyle = 'rgba(255,255,255,.78)'; g.font = '600 9px system-ui'; g.textAlign = 'left';
+    g.fillText('© 국토교통부 브이월드', 7, H - 7);
+  }
+  SAT.hadTile = drew;
+  return drew;
+}
+
 function drawMap() {
   const cv = $('holeMap');
   if (!cv || !R) return;
@@ -256,14 +338,19 @@ function drawMap() {
   const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
   const P = v => ({ x: W / 2 + (v.x - cx) * sc, y: H / 2 - (v.y - cy) * sc });
 
-  // 페어웨이 선
+  const onSat = drawSat(g, W, H, base, ang, cx, cy, sc);
+
+  // 페어웨이 선 (위성 사진에서는 실제 페어웨이가 보이므로 생략)
   const me = list.find(o => o.kind === 'me'), gr = list.find(o => o.kind === 'green');
   const tee = list.find(o => o.kind === 'tee');
-  g.strokeStyle = '#cfe3d4'; g.lineWidth = 26; g.lineCap = 'round';
-  if (tee && gr) { const a = P(tee.v), b = P(gr.v); g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); }
+  if (!onSat) {
+    g.strokeStyle = '#cfe3d4'; g.lineWidth = 26; g.lineCap = 'round';
+    if (tee && gr) { const a = P(tee.v), b = P(gr.v); g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); }
+  }
+  if (onSat) { g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 5; }
   if (me && gr) {
     const a = P(me.v), b = P(gr.v);
-    g.strokeStyle = '#8fc6a2'; g.lineWidth = 2; g.setLineDash([6, 6]);
+    g.strokeStyle = onSat ? '#ffffffcc' : '#8fc6a2'; g.lineWidth = 2; g.setLineDash([6, 6]);
     g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); g.setLineDash([]);
   }
 
@@ -315,13 +402,21 @@ function drawMap() {
     const d = Math.round(toUnit(distM(lastPos, p.gc)));
     const mid = { x: (q.x + gp.x) / 2, y: (q.y + gp.y) / 2 };
     const txt = d + uName();
+    g.shadowBlur = 0;
     g.font = '800 13px system-ui'; g.textAlign = 'center';
     const w = g.measureText(txt).width + 12;
     g.fillStyle = '#ffffffe8'; g.strokeStyle = '#cfe3d4'; g.lineWidth = 1;
     g.beginPath(); g.roundRect(mid.x - w / 2, mid.y - 11, w, 22, 11); g.fill(); g.stroke();
     g.fillStyle = '#0b6b3a'; g.fillText(txt, mid.x, mid.y + 5);
   }
+  g.shadowBlur = 0;
 }
+function syncSatBtn() {
+  const b = $('satBtn'); if (!b) return;
+  b.textContent = satOn() ? '☉ 위성' : '▦ 그림';
+  b.classList.toggle('off', !satOn());
+}
+
 function clearCanvas(cv) {
   const g = cv.getContext('2d');
   cv.width = cv.clientWidth; cv.height = cv.clientHeight;
@@ -499,6 +594,13 @@ $('poiList').onclick = e => {
   const key = holeKey(curHole());
   if (DB.pts[key] && DB.pts[key].pois) { DB.pts[key].pois.splice(+b.dataset.del, 1); save(); drawMark(); }
 };
+
+$('satBtn').onclick = () => {
+  DB.cfg.sat = !satOn(); save();
+  syncSatBtn(); drawMap();
+  toast(satOn() ? '위성 사진으로 봅니다' : '그림으로 봅니다');
+};
+syncSatBtn();
 
 $('markBtn').onclick = () => { drawMark(); show('mark'); };
 $('markBack').onclick = () => { show('play'); drawHole(); };
