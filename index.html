@@ -7,10 +7,10 @@
 <meta name="theme-color" content="#0b6b3a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="라싸GPS">
-<link rel="manifest" href="manifest.webmanifest?v=8">
+<link rel="manifest" href="manifest.webmanifest?v=9">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 
@@ -48,10 +48,11 @@
     <div class="lb">그린·티 위치 등록</div>
     <div class="desc">
       GPS 거리를 보려면 홀마다 <b>그린 중앙</b> 좌표가 필요합니다.
-      공개 데이터에는 홀별 그린 좌표가 없어, 라운드 중에 직접 등록합니다.
-      그린에 올라가 중앙에서 버튼 한 번이면 그 홀은 끝입니다.
+      <b>위성 사진을 보고 집에서 찍어 두면</b> 현장에 갈 필요가 없습니다.
+      벙커·해저드도 같이 찍어 두면 그 지점까지 거리가 나옵니다.
     </div>
-    <div class="row2">
+    <button id="pickHome" class="big alt">🛰 지도에서 찍기</button>
+    <div class="row2" style="margin-top:10px">
       <button id="regBtn" class="ghost">등록 현황 보기</button>
       <button id="osmBtn" class="ghost">공개 지도에서 가져오기</button>
     </div>
@@ -112,6 +113,7 @@
 
   <div class="playrow">
     <button id="noteBtn" class="ghost">🟢 그린 공략</button>
+    <button id="pickBtn" class="ghost">🛰 지도에서 찍기</button>
     <button id="markBtn" class="ghost">📍 이 홀 위치 등록</button>
   </div>
   <button id="endBtn" class="ghost quiet">라운드 끝내기</button>
@@ -134,6 +136,48 @@
 </section>
 
 <!-- ================= 위치 등록 ================= -->
+<!-- ================= 지도에서 찍기 ================= -->
+<section id="pick" class="screen">
+  <header class="hd">
+    <button id="pickBack" class="nav">◀</button>
+    <h1>지도에서 찍기</h1>
+    <span style="width:38px"></span>
+  </header>
+
+  <div class="pkbar">
+    <select id="pkNine"></select>
+    <button id="pkPrev" class="chip" type="button">◀</button>
+    <b id="pkHole">1번</b>
+    <button id="pkNext" class="chip" type="button">▶</button>
+    <span id="pkState" class="pkstate"></span>
+  </div>
+
+  <div class="pkmap">
+    <canvas id="pkCanvas"></canvas>
+    <div class="pkcross"><i></i><u></u></div>
+    <div class="pkzoom">
+      <button id="pkIn" type="button">＋</button>
+      <button id="pkOut" type="button">－</button>
+      <button id="pkMe" type="button">◎</button>
+    </div>
+    <div id="pkScale" class="pkscale"></div>
+  </div>
+
+  <div class="desc" style="margin:10px 12px 0">
+    사진을 끌어 옮기고 손가락 두 개로 벌려 확대하세요.
+    <b>가운데 십자</b>를 원하는 자리에 맞춘 뒤 아래 버튼을 누르면 그 지점이 저장됩니다.
+  </div>
+  <div id="pkBtns" class="tees" style="margin:10px 12px 0"></div>
+
+  <div class="block">
+    <div id="pkList" class="note"></div>
+    <div class="row2">
+      <button id="pkUndo" class="ghost quiet">마지막 찍기 취소</button>
+      <button id="pkClear" class="ghost quiet">이 홀 전부 지우기</button>
+    </div>
+  </div>
+</section>
+
 <section id="mark" class="screen">
   <header class="hd">
     <button id="markBack" class="nav">◀</button>
@@ -233,7 +277,7 @@
 </section>
 
 <div id="toast" hidden></div>
-<script src="course.js?v=8"></script>
-<script src="app.js?v=8"></script>
+<script src="course.js?v=9"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>

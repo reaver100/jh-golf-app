@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-11-30 17:25';
+const BUILD = '2026-11-30 17:40';
 const $ = id => document.getElementById(id);
 const KEY = 'golf.lassa.v1';
 const Y2M = 0.9144;
@@ -221,8 +221,9 @@ const satOn = () => DB.cfg.sat !== false;
 function satRedraw() {
   clearTimeout(SAT.timer);
   SAT.timer = setTimeout(() => {
-    const pl = document.getElementById('play');
-    if (pl && pl.classList.contains('on')) drawMap();
+    const on = id => { const s = document.getElementById(id); return s && s.classList.contains('on'); };
+    if (on('pick')) { try { drawPick(); } catch (e) {} }
+    else if (on('play')) drawMap();
   }, 80);
 }
 
@@ -601,6 +602,233 @@ $('satBtn').onclick = () => {
   toast(satOn() ? '위성 사진으로 봅니다' : '그림으로 봅니다');
 };
 syncSatBtn();
+
+/* ---------- 지도에서 찍기 ---------- */
+const MERC = {
+  px: (lat, lng, z) => { const w = 256 * (1 << z), r = Math.PI / 180;
+    return { x: (lng + 180) / 360 * w, y: (1 - Math.asinh(Math.tan(lat * r)) / Math.PI) / 2 * w }; },
+  ll: (x, y, z) => { const w = 256 * (1 << z);
+    return { lat: Math.atan(Math.sinh(Math.PI * (1 - 2 * y / w))) * 180 / Math.PI, lng: x / w * 360 - 180 }; }
+};
+const PK = { nine: 'mountain', no: 1, lat: 37.99295, lng: 127.38216, zf: 16.2, last: null, d2: 0 };
+const pkZ = () => Math.max(13, Math.min(19, Math.floor(PK.zf)));
+const pkS = () => Math.pow(2, PK.zf - pkZ());
+const pkKey = () => PK.nine + '-' + PK.no;
+const PK_SET = [
+  { k: 'gc',  n: '그린 중앙' }, { k: 'gf', n: '그린 앞' }, { k: 'gb', n: '그린 뒤' }, { k: 'tee', n: '티' },
+  { t: 'bunker', n: '벙커' }, { t: 'hazard', n: '해저드' }, { t: 'dogleg', n: '꺾이는 곳' }, { t: 'ob', n: 'OB·위험' }
+];
+
+function pkSize() { const cv = $('pkCanvas'); return { W: cv.clientWidth, H: cv.clientHeight }; }
+
+/* 캔버스 좌표 -> 위경도 */
+function pkLL(X, Y) {
+  const { W, H } = pkSize(), z = pkZ(), s = pkS();
+  const c = MERC.px(PK.lat, PK.lng, z);
+  return MERC.ll(c.x + (X - W / 2) / s, c.y + (Y - H / 2) / s, z);
+}
+/* 그 위경도가 캔버스의 (X,Y)에 오도록 중심을 옮긴다 */
+function pkAnchor(X, Y, ll) {
+  const { W, H } = pkSize(), z = pkZ(), s = pkS();
+  const p = MERC.px(ll.lat, ll.lng, z);
+  const n = MERC.ll(p.x - (X - W / 2) / s, p.y - (Y - H / 2) / s, z);
+  PK.lat = n.lat; PK.lng = n.lng;
+}
+function pkZoom(dz, X, Y) {
+  const { W, H } = pkSize();
+  if (X == null) { X = W / 2; Y = H / 2; }
+  const keep = pkLL(X, Y);
+  PK.zf = Math.max(14, Math.min(19.9, PK.zf + dz));
+  pkAnchor(X, Y, keep);
+  drawPick();
+}
+
+function drawPick() {
+  const cv = $('pkCanvas'); if (!cv) return;
+  const W = cv.clientWidth, H = cv.clientHeight, dpr = window.devicePixelRatio || 1;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.fillStyle = '#1d2a1f'; g.fillRect(0, 0, W, H);
+
+  const z = pkZ(), s = pkS(), c = MERC.px(PK.lat, PK.lng, z);
+  const ox = W / 2 - c.x * s, oy = H / 2 - c.y * s;
+  const t0x = Math.floor((c.x - W / 2 / s) / 256), t1x = Math.floor((c.x + W / 2 / s) / 256);
+  const t0y = Math.floor((c.y - H / 2 / s) / 256), t1y = Math.floor((c.y + H / 2 / s) / 256);
+  for (let ty = t0y; ty <= t1y; ty++) for (let tx = t0x; tx <= t1x; tx++) {
+    const im = satTile(z, tx, ty);
+    if (im) g.drawImage(im, tx * 256 * s + ox, ty * 256 * s + oy, 256 * s + 0.6, 256 * s + 0.6);
+  }
+
+  const Q = o => { const q = MERC.px(o.lat, o.lng, z); return { x: q.x * s + ox, y: q.y * s + oy }; };
+  const p = DB.pts[pkKey()] || {};
+  g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 5;
+
+  if (p.tee && p.gc) {
+    const a1 = Q(p.tee), b1 = Q(p.gc);
+    g.strokeStyle = '#ffffffaa'; g.lineWidth = 2; g.setLineDash([7, 6]);
+    g.beginPath(); g.moveTo(a1.x, a1.y); g.lineTo(b1.x, b1.y); g.stroke(); g.setLineDash([]);
+  }
+  (p.pois || []).forEach(o => {
+    const k = POI_KINDS.find(x => x.t === o.t) || { c: '#ccc', s: '#888', n: '?' };
+    const q = Q(o);
+    g.fillStyle = k.c; g.strokeStyle = k.s; g.lineWidth = 2;
+    g.beginPath(); g.arc(q.x, q.y, 10, 0, 7); g.fill(); g.stroke();
+    g.shadowBlur = 0;
+    g.fillStyle = '#13201a'; g.font = '800 10px system-ui'; g.textAlign = 'center';
+    g.fillText(k.n[0], q.x, q.y + 3.5);
+    g.shadowBlur = 5;
+  });
+  [['gf', '앞'], ['gb', '뒤']].forEach(([k, lb]) => {
+    if (!p[k]) return; const q = Q(p[k]);
+    g.fillStyle = '#ffffffdd'; g.strokeStyle = '#1d7a46'; g.lineWidth = 2;
+    g.beginPath(); g.arc(q.x, q.y, 8, 0, 7); g.fill(); g.stroke();
+    g.shadowBlur = 0;
+    g.fillStyle = '#13201a'; g.font = '800 10px system-ui'; g.textAlign = 'center';
+    g.fillText(lb, q.x, q.y + 3.5); g.shadowBlur = 5;
+  });
+  if (p.gc) {
+    const q = Q(p.gc);
+    g.fillStyle = '#2f9e5f'; g.strokeStyle = '#ffffff'; g.lineWidth = 2.5;
+    g.beginPath(); g.arc(q.x, q.y, 12, 0, 7); g.fill(); g.stroke();
+    g.strokeStyle = '#ffffff'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(q.x, q.y - 20); g.stroke();
+    g.fillStyle = '#e8b422';
+    g.beginPath(); g.moveTo(q.x, q.y - 20); g.lineTo(q.x + 13, q.y - 15); g.lineTo(q.x, q.y - 10); g.fill();
+  }
+  if (p.tee) {
+    const q = Q(p.tee);
+    g.fillStyle = '#263c30'; g.strokeStyle = '#fff'; g.lineWidth = 2;
+    g.beginPath(); g.roundRect(q.x - 11, q.y - 8, 22, 16, 5); g.fill(); g.stroke();
+    g.shadowBlur = 0;
+    g.fillStyle = '#fff'; g.font = '800 10px system-ui'; g.textAlign = 'center';
+    g.fillText('티', q.x, q.y + 3.5); g.shadowBlur = 5;
+  }
+  if (lastPos) {
+    const q = Q(lastPos);
+    g.fillStyle = '#fff'; g.strokeStyle = '#c0392b'; g.lineWidth = 3;
+    g.beginPath(); g.arc(q.x, q.y, 7, 0, 7); g.fill(); g.stroke();
+  }
+  g.shadowBlur = 0;
+
+  // 축척 막대
+  const mpp = 156543.033928 * Math.cos(PK.lat * Math.PI / 180) / (1 << z) / s;
+  let best = 50;
+  [10, 20, 50, 100, 200, 500].forEach(v => { if (Math.abs(v / mpp - 80) < Math.abs(best / mpp - 80)) best = v; });
+  $('pkScale').textContent = best + 'm';
+  $('pkScale').style.width = Math.round(best / mpp) + 'px';
+}
+
+function pkList() {
+  const p = DB.pts[pkKey()] || {};
+  const nm = { gc: '그린 중앙', gf: '그린 앞', gb: '그린 뒤', tee: '티' };
+  const on = Object.keys(nm).filter(k => p[k]).map(k => nm[k]);
+  const np = (p.pois || []).length;
+  const info = holeInfo({ nine: PK.nine, no: PK.no });
+  let s = on.length || np ? on.join(' · ') + (np ? (on.length ? ' · ' : '') + '지점 ' + np + '개' : '') : '아직 찍은 것이 없습니다';
+  if (p.tee && p.gc) {
+    const d = Math.round(distM(p.tee, p.gc));
+    const card = info.yd ? Math.round(ydToUnit(info.yd)) : null;
+    s += `<br><b>티→그린 ${d}m</b>` + (card ? ` <span class="dim">(스코어카드 ${card}m)</span>` : '');
+  }
+  $('pkList').innerHTML = s;
+  $('pkHole').textContent = PK.no + '번';
+  $('pkState').textContent = `파 ${info.par} · ${info.yd ? Math.round(ydToUnit(info.yd)) + 'm' : ''}`;
+}
+
+function pkSave(def) {
+  const key = pkKey();
+  const p = DB.pts[key] = DB.pts[key] || {};
+  const pt = { lat: +PK.lat.toFixed(7), lng: +PK.lng.toFixed(7) };
+  if (def.k) { p[def.k] = pt; PK.last = { key, k: def.k }; }
+  else { (p.pois = p.pois || []).push(Object.assign({ t: def.t }, pt)); PK.last = { key, poi: true }; }
+  save(); drawPick(); pkList(); toast(def.n + ' 찍었습니다');
+}
+
+function pkOpen(h) {
+  if (h) { PK.nine = h.nine; PK.no = h.no; }
+  const p = DB.pts[pkKey()] || {};
+  const at = p.gc || p.tee || lastPos;
+  if (at) { PK.lat = at.lat; PK.lng = at.lng; if (PK.zf < 17.4) PK.zf = 17.6; }
+  show('pick');
+  requestAnimationFrame(() => { drawPick(); pkList(); });
+}
+
+function pkInit() {
+  const sel = $('pkNine');
+  sel.innerHTML = Object.keys(COURSE.nines).map(k => `<option value="${k}">${COURSE.nines[k].name}</option>`).join('');
+  sel.value = PK.nine;
+  sel.onchange = () => { PK.nine = sel.value; pkOpen({ nine: PK.nine, no: PK.no }); };
+
+  $('pkBtns').innerHTML = PK_SET.map((d, i) =>
+    `<button class="tee ${d.k ? 'key' : ''}" data-i="${i}" type="button">${d.n}</button>`).join('');
+  $('pkBtns').onclick = e => {
+    const b = e.target.closest('[data-i]'); if (!b) return;
+    pkSave(PK_SET[+b.dataset.i]);
+  };
+
+  const hop = d => { PK.no = Math.max(1, Math.min(9, PK.no + d)); sel.value = PK.nine; pkOpen({ nine: PK.nine, no: PK.no }); };
+  $('pkPrev').onclick = () => hop(-1);
+  $('pkNext').onclick = () => hop(1);
+  $('pkIn').onclick = () => pkZoom(0.6);
+  $('pkOut').onclick = () => pkZoom(-0.6);
+  $('pkMe').onclick = () => {
+    if (!lastPos) { toast('아직 GPS 위치가 없습니다'); return; }
+    PK.lat = lastPos.lat; PK.lng = lastPos.lng; PK.zf = Math.max(PK.zf, 18); drawPick();
+  };
+  $('pkUndo').onclick = () => {
+    const L = PK.last; if (!L) { toast('취소할 것이 없습니다'); return; }
+    const p = DB.pts[L.key]; if (!p) return;
+    if (L.k) delete p[L.k]; else if (p.pois) p.pois.pop();
+    PK.last = null; save(); drawPick(); pkList(); toast('취소했습니다');
+  };
+  $('pkClear').onclick = () => {
+    if (!confirm(`${COURSE.nines[PK.nine].name} ${PK.no}번에 찍은 것을 전부 지울까요?`)) return;
+    delete DB.pts[pkKey()]; PK.last = null; save(); drawPick(); pkList(); toast('지웠습니다');
+  };
+  $('pickBack').onclick = () => {
+    if (R) { show('play'); drawHole(); } else { show('home'); drawHome(); }
+  };
+  $('pickHome').onclick = () => pkOpen(null);
+  $('pickBtn').onclick = () => pkOpen(curHole());
+
+  // 끌기 / 두 손가락 확대
+  const cv = $('pkCanvas');
+  const P = new Map();
+  const mid = () => { const v = [...P.values()]; return { x: (v[0].x + v[1].x) / 2, y: (v[0].y + v[1].y) / 2 }; };
+  const gap = () => { const v = [...P.values()]; return Math.hypot(v[0].x - v[1].x, v[0].y - v[1].y); };
+  cv.addEventListener('pointerdown', e => {
+    cv.setPointerCapture(e.pointerId);
+    P.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (P.size === 2) PK.d2 = gap();
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!P.has(e.pointerId)) return;
+    const r = cv.getBoundingClientRect();
+    const prev = P.get(e.pointerId);
+    if (P.size === 1) {
+      const z = pkZ(), s = pkS(), c = MERC.px(PK.lat, PK.lng, z);
+      const n = MERC.ll(c.x - (e.clientX - prev.x) / s, c.y - (e.clientY - prev.y) / s, z);
+      PK.lat = n.lat; PK.lng = n.lng;
+      P.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      drawPick();
+    } else if (P.size === 2) {
+      P.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const g2 = gap(); if (!PK.d2 || !g2) { PK.d2 = g2; return; }
+      const m = mid();
+      pkZoom(Math.log2(g2 / PK.d2), m.x - r.left, m.y - r.top);
+      PK.d2 = g2;
+    }
+  });
+  const up = e => { P.delete(e.pointerId); if (P.size < 2) PK.d2 = 0; };
+  cv.addEventListener('pointerup', up);
+  cv.addEventListener('pointercancel', up);
+  cv.addEventListener('wheel', e => {
+    e.preventDefault();
+    const r = cv.getBoundingClientRect();
+    pkZoom(e.deltaY > 0 ? -0.35 : 0.35, e.clientX - r.left, e.clientY - r.top);
+  }, { passive: false });
+}
+try { pkInit(); } catch (e) {}
 
 $('markBtn').onclick = () => { drawMark(); show('mark'); };
 $('markBack').onclick = () => { show('play'); drawHole(); };
