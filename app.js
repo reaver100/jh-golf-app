@@ -1067,11 +1067,7 @@ function pkZoom(dz, X, Y) {
 function drawPick() {
   const cv = $('pkCanvas'); if (!cv) return;
   const W = cv.clientWidth, H = cv.clientHeight, dpr = window.devicePixelRatio || 1;
-  if (!W || !H) {                                  // 화면 전환 중이면 보일 때 다시 그린다
-    if (mapWait < 60) { mapWait++; requestAnimationFrame(() => { try { drawMap(); } catch (e) {} }); }
-    return;
-  }
-  mapWait = 0;
+  if (!W || !H) return;
   cv.width = W * dpr; cv.height = H * dpr;
   const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.fillStyle = '#1d2a1f'; g.fillRect(0, 0, W, H);
