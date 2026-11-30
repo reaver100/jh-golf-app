@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-12-01 05:10';
+const BUILD = '2026-12-01 05:30';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -554,7 +554,8 @@ function drawSat(g, W, H, base, ang, cx, cy, sc) {
 function drawMap() {
   const cv = $('holeMap');
   if (!cv || !R) return;
-  const p = pointsOf(curHole());
+  const h = curHole();
+  const p = pointsOf(h);
   const hint = $('mapHint');
   if (!p.gc) { hint.hidden = false; hint.textContent = '그린 위치를 등록하면 홀 그림이 나옵니다'; clearCanvas(cv); return; }
   hint.hidden = true;
