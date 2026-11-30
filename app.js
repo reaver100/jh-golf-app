@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-11-30 19:10';
+const BUILD = '2026-11-30 19:20';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -230,7 +230,7 @@ $('teeHereBtn').onclick = () => {
   p.tee = { lat: +lastPos.lat.toFixed(7), lng: +lastPos.lng.toFixed(7) };
   save();
   PK.lat = lastPos.lat; PK.lng = lastPos.lng;
-  PK.zf = 17.3;                       // 티 기준 400m 남짓 — 홀 전체가 들어온다
+  PK.zf = zfForHole(holeInfo(curHole()).m);
   PK.opened = true;
   PK.needGreen = true;
   pkOpen(curHole());
@@ -807,6 +807,15 @@ function pkSave(def) {
   toast(def.n + ' 찍었습니다');
 }
 
+/* 홀 길이에 맞는 줌 — 티에서 그린까지가 화면에 들어오게 */
+function zfForHole(m) {
+  const cv = $('pkCanvas');
+  const H = (cv && cv.clientHeight) || 400;
+  const mpp = Math.max(0.5, (1.5 * (m || 350)) / H);
+  const lat = PK.lat || 37.99;
+  return Math.max(14, Math.min(19.9, Math.log2(156543.033928 * Math.cos(lat * Math.PI / 180) / mpp)));
+}
+
 /* 이 홀에 찍힌 지점들이 화면에 꽉 차도록 맞춘다 */
 function pkFit() {
   const p = DB.pts[pkKey()] || {};
@@ -815,7 +824,8 @@ function pkFit() {
   const { W, H } = pkSize();
   if (list.length === 1) {
     PK.lat = list[0].lat; PK.lng = list[0].lng;
-    PK.zf = (p.gc || p.gf || p.gb) ? 18.4 : 17.3;   // 그린이 아직이면 홀 전체가 보이게
+    PK.zf = (p.gc || p.gf || p.gb) ? 18.4
+          : zfForHole(holeInfo({ nine: PK.nine, no: PK.no }).m);   // 그린이 아직이면 홀 전체가
     return true;
   }
   const lats = list.map(o => o.lat), lngs = list.map(o => o.lng);
