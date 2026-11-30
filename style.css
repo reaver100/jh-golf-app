@@ -256,3 +256,17 @@ textarea{min-height:84px; resize:vertical; margin-top:8px}
 
 .rrow .rx{flex:0 0 auto; width:30px; height:30px; border-radius:9px; border:1px solid var(--line);
   background:#fff; color:#b24a35; font-size:18px; font-weight:800; line-height:1; cursor:pointer}
+
+/* 거리 칸을 한 줄로 줄이고 지도를 키운다 */
+.dist-wrap{padding:10px 12px 8px; margin:10px 12px}
+.dist-row{display:flex; align-items:baseline; justify-content:center; gap:16px}
+.dist-row .side{font-size:15px; font-weight:800; color:#2c4a39}
+.dist-row .main{display:flex; align-items:baseline; gap:4px}
+.dist-row .main #distMain{font-size:52px; font-weight:800; line-height:1; letter-spacing:-2px; color:var(--grn)}
+.dist-row .main i{font-size:13px; color:var(--dim); font-weight:700; font-style:normal}
+.dsub{margin-top:4px; font-size:11px; color:var(--dim); font-weight:600; text-align:center}
+.dsub .gps{margin:0}
+#holeMap{height:clamp(360px, 62vh, 860px)}
+.teerow{margin:0 12px 8px}
+.teenote{margin-top:5px}
+.maptip{margin:0 12px 8px; font-size:11px}

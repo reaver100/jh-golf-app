@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-12-01 00:50';
+const BUILD = '2026-12-01 01:15';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -547,7 +547,7 @@ function drawMap() {
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, W, H);
 
-  const pad = 34;
+  const pad = 20;
   let minX = 0, maxX = 0, minY = 0, maxY = 0;
   list.forEach(o => {
     minX = Math.min(minX, o.v.x); maxX = Math.max(maxX, o.v.x);
@@ -589,6 +589,28 @@ function drawMap() {
       g.fillStyle = onSat ? '#bfe0ff' : '#2b6cb0';
       g.fillText(txt, b1.x + 2, b1.y + 4);
     }
+  }
+
+  // 홀 주변만 남기고 바깥은 눌러준다 (주차장·옆 홀이 눈에 안 띄게)
+  if (onSat && gr && tee) {
+    const tot = Math.hypot(tee.v.x - gr.v.x, tee.v.y - gr.v.y) || 1;
+    const ux = (tee.v.x - gr.v.x) / tot, uy = (tee.v.y - gr.v.y) / tot;
+    const nx = -uy, ny = ux;
+    const hw = Math.max(45, Math.min(95, tot * 0.26));   // 코리더 반폭(m)
+    const ex = 40;                                        // 그린 뒤·티 뒤 여유(m)
+    const a1 = { x: gr.v.x - ux * ex, y: gr.v.y - uy * ex };
+    const b1 = { x: tee.v.x + ux * ex, y: tee.v.y + uy * ex };
+    const c1 = P({ x: a1.x + nx * hw, y: a1.y + ny * hw });
+    const c2 = P({ x: b1.x + nx * hw, y: b1.y + ny * hw });
+    const c3 = P({ x: b1.x - nx * hw, y: b1.y - ny * hw });
+    const c4 = P({ x: a1.x - nx * hw, y: a1.y - ny * hw });
+    g.save();
+    g.beginPath();
+    g.rect(0, 0, W, H);
+    g.moveTo(c1.x, c1.y); g.lineTo(c2.x, c2.y); g.lineTo(c3.x, c3.y); g.lineTo(c4.x, c4.y); g.closePath();
+    g.fillStyle = 'rgba(5,18,11,.58)';
+    g.fill('evenodd');
+    g.restore();
   }
 
   if (onSat) { g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 5; }

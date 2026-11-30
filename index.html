@@ -7,10 +7,10 @@
 <meta name="theme-color" content="#0b6b3a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="골프GPS">
-<link rel="manifest" href="manifest.webmanifest?v=31">
+<link rel="manifest" href="manifest.webmanifest?v=32">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=31">
+<link rel="stylesheet" href="style.css?v=32">
 </head>
 <body>
 
@@ -111,19 +111,17 @@
   </header>
 
   <div class="dist-wrap">
-    <div class="dist-lb">그린 중앙까지</div>
-    <div id="distMain">--</div>
-    <div class="dist-unit" id="distUnit">m</div>
-    <div class="ends">
-      <div><span class="e-lb">앞</span><span id="distF">-</span></div>
-      <div><span class="e-lb">뒤</span><span id="distB">-</span></div>
+    <div class="dist-row">
+      <div class="side"><span class="e-lb">앞</span><b id="distF">-</b></div>
+      <div class="main"><span id="distMain">--</span><i>m</i></div>
+      <div class="side"><span class="e-lb">뒤</span><b id="distB">-</b></div>
     </div>
-    <div id="gpsState" class="gps">위치 확인 중…</div>
+    <div class="dsub"><span id="distUnit">그린 중앙까지</span> · <span id="gpsState" class="gps">위치 확인 중…</span></div>
   </div>
 
   <div id="teeRow" class="teerow">
     <button id="teeHereBtn2" class="big alt" type="button">📍 지금 화이트 티에 있습니다</button>
-    <div class="teenote">티 마커가 옮겨졌을 수 있으니 홀마다 눌러 주세요. 오늘 티 자리로 50m 선이 다시 그려집니다.</div>
+    <div class="teenote">티 마커가 옮겨질 수 있어 홀마다 눌러 주세요.</div>
   </div>
   <div id="teeAsk" class="teeask" hidden>
       <b>이 홀은 그린 위치가 아직 없습니다.</b>
@@ -140,7 +138,7 @@
 
   <div id="teeWarn" class="teewarn" hidden></div>
   <button id="pickBtn" class="ghost fixgreen" hidden>🎯 그린 위치 고치기</button>
-  <div class="maptip">지도를 손으로 누르면 <b>내 위치에서 그 지점까지</b> 거리가 나옵니다 (벙커·해저드 등). 다시 누르면 지워집니다.</div>
+  <div class="maptip">지도를 누르면 그 지점까지 거리가 나옵니다.</div>
   <div id="poiDist" class="poidist"></div>
 
   <div class="scorebox">
@@ -281,7 +279,7 @@
 </section>
 
 <div id="toast" hidden></div>
-<script src="course.js?v=31"></script>
-<script src="app.js?v=31"></script>
+<script src="course.js?v=32"></script>
+<script src="app.js?v=32"></script>
 </body>
 </html>
