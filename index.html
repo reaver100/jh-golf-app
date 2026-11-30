@@ -7,10 +7,10 @@
 <meta name="theme-color" content="#0b6b3a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="골프GPS">
-<link rel="manifest" href="manifest.webmanifest?v=16">
+<link rel="manifest" href="manifest.webmanifest?v=17">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="style.css?v=17">
 </head>
 <body>
 
@@ -69,11 +69,9 @@
   <div class="block">
     <div class="lb">그린·티 위치 등록</div>
     <div class="desc">
-      GPS 거리를 보려면 홀마다 <b>그린 중앙</b> 좌표가 필요합니다.
-      <b>위성 사진을 보고 집에서 찍어 두면</b> 현장에 갈 필요가 없습니다.
-      벙커·해저드도 같이 찍어 두면 그 지점까지 거리가 나옵니다.
+      홀마다 <b>티에 서서 버튼 한 번</b>이면 그 홀이 지도에 뜹니다.
+      그린 위치는 한 번만 잡아두면 다음 라운드부터는 아무것도 안 하셔도 됩니다.
     </div>
-    <button id="pickHome" class="big alt">🛰 지도에서 찍기</button>
     <div class="row2" style="margin-top:10px">
       <button id="regBtn" class="ghost">등록 현황 보기</button>
       <button id="osmBtn" class="ghost">공개 지도에서 가져오기</button>
@@ -128,6 +126,7 @@
     <div id="mapHint" class="maphint">그린 위치를 등록하면 홀 그림이 나옵니다</div>
   </div>
 
+  <div class="maptip">지도를 손으로 누르면 <b>내 위치에서 그 지점까지</b> 거리가 나옵니다 (벙커·해저드 등). 다시 누르면 지워집니다.</div>
   <div id="poiDist" class="poidist"></div>
 
   <div class="scorebox">
@@ -142,7 +141,7 @@
 
   <div class="playrow">
     <button id="noteBtn" class="ghost">🟢 그린 공략</button>
-    <button id="pickBtn" class="ghost">🛰 지도에서 찍기</button>
+    <button id="pickBtn" class="ghost">🎯 그린 위치 고치기</button>
     <button id="markBtn" class="ghost">📍 이 홀 위치 등록</button>
   </div>
   <button id="endBtn" class="ghost quiet">라운드 끝내기</button>
@@ -307,7 +306,7 @@
 </section>
 
 <div id="toast" hidden></div>
-<script src="course.js?v=16"></script>
-<script src="app.js?v=16"></script>
+<script src="course.js?v=17"></script>
+<script src="app.js?v=17"></script>
 </body>
 </html>

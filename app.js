@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-11-30 19:40';
+const BUILD = '2026-11-30 21:20';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -182,7 +182,7 @@ function drawHole() {
   const teeName = (COURSE.tees.find(t => t.id === DB.cfg.tee) || {}).name || '';
   $('holeName').textContent = `${info.nineName} ${h.no}번 (${R.i + 1}/18)`;
   $('holeSub').textContent = `파 ${info.par} · ${teeName} ${info.m}${uName()}`;
-  shotFrom = null; $('shotOut').textContent = '';
+  shotFrom = null; TAP = null; $('shotOut').textContent = '';
   $('shotBtn').textContent = '샷 위치 기록';
   const need = !pointsOf(h).gc;
   $('teeAsk').hidden = !need;
@@ -251,6 +251,8 @@ $('shotBtn').onclick = () => {
 
 
 /* ---------- 홀 그림 (위에서 내려다본 모식도) ---------- */
+let MAPV = null, TAP = null;
+
 const POI_KINDS = [
   { t: 'bunker',  n: '벙커',   c: '#e2c879', s: '#b79a45' },
   { t: 'hazard',  n: '해저드', c: '#5aa9e6', s: '#2f7bb5' },
@@ -392,6 +394,7 @@ function drawMap() {
   const sc = Math.min((W - pad * 2) / spanX, (H - pad * 2) / spanY);
   const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
   const P = v => ({ x: W / 2 + (v.x - cx) * sc, y: H / 2 - (v.y - cy) * sc });
+  MAPV = { base, ang, cx, cy, sc, W, H };
 
   const onSat = drawSat(g, W, H, base, ang, cx, cy, sc);
 
@@ -402,6 +405,29 @@ function drawMap() {
     g.strokeStyle = '#cfe3d4'; g.lineWidth = 26; g.lineCap = 'round';
     if (tee && gr) { const a = P(tee.v), b = P(gr.v); g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); }
   }
+  // 50m 간격 파란 선 — 그린에서부터 뒤로
+  if (gr && tee) {
+    const total = distM(p.gc, p.tee);
+    const half = 46;                                   // 선 길이(반쪽, m)
+    g.lineWidth = 2; g.font = '800 11px system-ui'; g.textAlign = 'center';
+    for (let d = 50; d < total - 12; d += 50) {
+      const t = d / total;                             // 그린 기준 d m 뒤
+      const v = { x: gr.v.x + (tee.v.x - gr.v.x) * t, y: gr.v.y + (tee.v.y - gr.v.y) * t };
+      const ux = (tee.v.x - gr.v.x) / total, uy = (tee.v.y - gr.v.y) / total;   // 단위벡터
+      const a1 = P({ x: v.x - uy * half, y: v.y + ux * half });
+      const b1 = P({ x: v.x + uy * half, y: v.y - ux * half });
+      g.strokeStyle = onSat ? 'rgba(90,170,255,.95)' : 'rgba(60,130,220,.75)';
+      g.beginPath(); g.moveTo(a1.x, a1.y); g.lineTo(b1.x, b1.y); g.stroke();
+      const lb = P(v);
+      const txt = d + '';
+      const w = g.measureText(txt).width + 9;
+      g.fillStyle = onSat ? 'rgba(10,30,60,.72)' : 'rgba(255,255,255,.9)';
+      g.beginPath(); g.roundRect(b1.x - w / 2 + 2, b1.y - 9, w, 17, 8); g.fill();
+      g.fillStyle = onSat ? '#bfe0ff' : '#2b6cb0';
+      g.fillText(txt, b1.x + 2, b1.y + 4);
+    }
+  }
+
   if (onSat) { g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 5; }
   if (me && gr) {
     const a = P(me.v), b = P(gr.v);
@@ -464,8 +490,43 @@ function drawMap() {
     g.beginPath(); g.roundRect(mid.x - w / 2, mid.y - 11, w, 22, 11); g.fill(); g.stroke();
     g.fillStyle = '#0b6b3a'; g.fillText(txt, mid.x, mid.y + 5);
   }
+  // 손으로 누른 지점까지 직선거리
+  if (TAP && lastPos) {
+    const q = P(rot(toXY(base, TAP)));
+    const me2 = P(rot(toXY(base, lastPos)));
+    g.strokeStyle = '#ffb000'; g.lineWidth = 2.5; g.setLineDash([5, 5]);
+    g.beginPath(); g.moveTo(me2.x, me2.y); g.lineTo(q.x, q.y); g.stroke(); g.setLineDash([]);
+    g.fillStyle = '#ffb000'; g.strokeStyle = '#fff'; g.lineWidth = 2.5;
+    g.beginPath(); g.arc(q.x, q.y, 8, 0, 7); g.fill(); g.stroke();
+    const d = Math.round(distM(lastPos, TAP));
+    const mid = { x: (me2.x + q.x) / 2, y: (me2.y + q.y) / 2 };
+    const txt = d + 'm';
+    g.font = '800 13px system-ui'; g.textAlign = 'center';
+    const w = g.measureText(txt).width + 14;
+    g.fillStyle = '#1b1407'; g.strokeStyle = '#ffb000'; g.lineWidth = 1.5;
+    g.beginPath(); g.roundRect(mid.x - w / 2, mid.y - 11, w, 22, 11); g.fill(); g.stroke();
+    g.fillStyle = '#ffd98a'; g.fillText(txt, mid.x, mid.y + 5);
+  }
   g.shadowBlur = 0;
 }
+
+/* 홀 그림을 손으로 누르면 그 지점까지 직선거리 */
+function tapOnMap(ev) {
+  if (!MAPV || !R) return;
+  const cv = $('holeMap'), r = cv.getBoundingClientRect();
+  const X = ev.clientX - r.left, Y = ev.clientY - r.top;
+  const { base, ang, cx, cy, sc, W, H } = MAPV;
+  const rx = cx + (X - W / 2) / sc, ry = cy - (Y - H / 2) / sc;
+  const cs = Math.cos(ang), sn = Math.sin(ang);
+  const east = rx * cs + ry * sn, north = -rx * sn + ry * cs;
+  const lat = base.lat + north / 111320;
+  const lng = base.lng + east / (111320 * Math.cos(base.lat * Math.PI / 180));
+  if (TAP && distM(TAP, { lat, lng }) < 12 / Math.max(sc, .2)) { TAP = null; }  // 같은 곳 다시 누르면 해제
+  else TAP = { lat, lng };
+  drawMap();
+  if (TAP && !lastPos) toast('내 위치를 아직 못 잡아 거리를 낼 수 없습니다');
+}
+
 function syncSatBtn() {
   const b = $('satBtn'); if (!b) return;
   b.textContent = satOn() ? '☉ 위성' : '▦ 그림';
@@ -901,11 +962,12 @@ function pkInit() {
     if (!confirm(`${COURSE.nines[PK.nine].name} ${PK.no}번에 찍은 것을 전부 지울까요?`)) return;
     delete DB.pts[pkKey()]; PK.last = null; save(); drawPick(); pkList(); toast('지웠습니다');
   };
+  const cv0 = $('holeMap');
+  if (cv0) cv0.addEventListener('click', tapOnMap);
   $('pickBack').onclick = () => {
     if (R) { show('play'); drawHole(); } else { show('home'); drawHome(); }
   };
-  $('pickHome').onclick = () => pkOpen(null);
-  $('pickBtn').onclick = () => pkOpen(curHole());
+    $('pickBtn').onclick = () => pkOpen(curHole());
 
   // 끌기 / 두 손가락 확대
   const cv = $('pkCanvas');
