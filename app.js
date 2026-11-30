@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-12-01 03:00';
+const BUILD = '2026-12-01 03:30';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -299,6 +299,11 @@ function drawHole() {
   try { syncSatBtn(); drawMap(); drawPoiDist(); } catch (e) {}
 }
 
+function turnsOf(h) {
+  const t = COURSE && COURSE.turns && COURSE.turns[holeKey(h)];
+  return Array.isArray(t) ? t : [];
+}
+
 function cupOf(nine, no) {
   const c = COURSE && COURSE.cups && COURSE.cups[nine];
   return c ? c[no - 1] : null;
@@ -549,6 +554,7 @@ function drawMap() {
   const pts = [];
   const add = (pt, kind) => { if (pt) pts.push({ pt, kind }); };
   add(p.gc, 'green'); add(p.gf, 'gf'); add(p.gb, 'gb'); add(p.tee, 'tee');
+  turnsOf(h).forEach(t => add(t, 'turn'));
   (p.pois || []).forEach(o => add(o, o.t));
   if (lastPos) add(lastPos, 'me');
 
@@ -595,15 +601,43 @@ function drawMap() {
     g.strokeStyle = '#cfe3d4'; g.lineWidth = 26; g.lineCap = 'round';
     if (tee && gr) { const a = P(tee.v), b = P(gr.v); g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); }
   }
-  // 50m 간격 파란 선 — 그린에서부터 뒤로
-  if (gr && tee) {
-    const total = distM(p.gc, p.tee);
+  // 공략선: 그린 → 꺾이는 점 → 티. 도그렉이면 선이 페어웨이를 따라 돈다
+  const turnsV = list.filter(o => o.kind === 'turn').map(o => o.v);
+  const pathV = (gr && tee) ? [gr.v].concat(turnsV.slice().reverse(), [tee.v]) : null;
+  const segs = []; let totPath = 0;
+  if (pathV) for (let i = 0; i < pathV.length - 1; i++) {
+    const dx = pathV[i + 1].x - pathV[i].x, dy = pathV[i + 1].y - pathV[i].y;
+    const L = Math.hypot(dx, dy) || 1;
+    segs.push({ a: pathV[i], ux: dx / L, uy: dy / L, L }); totPath += L;
+  }
+  const atD = d => {                                    // 그린에서 d m 떨어진 지점
+    let r = Math.max(0, Math.min(totPath, d));
+    for (const s of segs) {
+      if (r <= s.L) return { x: s.a.x + s.ux * r, y: s.a.y + s.uy * r, ux: s.ux, uy: s.uy };
+      r -= s.L;
+    }
+    const s = segs[segs.length - 1];
+    return { x: s.a.x + s.ux * s.L, y: s.a.y + s.uy * s.L, ux: s.ux, uy: s.uy };
+  };
+  const nearD = v => {                                  // 그 점이 경로상 어디쯤인지(그린 기준 m)
+    let best = 0, bd = Infinity, acc = 0;
+    for (const s of segs) {
+      const t = Math.max(0, Math.min(s.L, (v.x - s.a.x) * s.ux + (v.y - s.a.y) * s.uy));
+      const px = s.a.x + s.ux * t, py = s.a.y + s.uy * t;
+      const dd = Math.hypot(v.x - px, v.y - py);
+      if (dd < bd) { bd = dd; best = acc + t; }
+      acc += s.L;
+    }
+    return best;
+  };
+
+  // 50m 간격 파란 선 — 그린에서부터 공략선을 따라
+  if (pathV) {
     const half = 46;                                   // 선 길이(반쪽, m)
     g.lineWidth = 2; g.font = '800 11px system-ui'; g.textAlign = 'center';
-    for (let d = 50; d < total - 12; d += 50) {
-      const t = d / total;                             // 그린 기준 d m 뒤
-      const v = { x: gr.v.x + (tee.v.x - gr.v.x) * t, y: gr.v.y + (tee.v.y - gr.v.y) * t };
-      const ux = (tee.v.x - gr.v.x) / total, uy = (tee.v.y - gr.v.y) / total;   // 단위벡터
+    for (let d = 50; d < totPath - 12; d += 50) {
+      const q = atD(d);
+      const v = { x: q.x, y: q.y }, ux = q.ux, uy = q.uy;
       const a1 = P({ x: v.x - uy * half, y: v.y + ux * half });
       const b1 = P({ x: v.x + uy * half, y: v.y - ux * half });
       g.strokeStyle = onSat ? 'rgba(90,170,255,.95)' : 'rgba(60,130,220,.75)';
@@ -620,33 +654,38 @@ function drawMap() {
   }
 
   // 홀 주변만 남기고 바깥은 눌러준다 (주차장·옆 홀이 눈에 안 띄게)
-  const back = me || tee;                       // 코리더의 아래쪽 끝
-  if (onSat && gr && back) {
-    const tot = Math.hypot(back.v.x - gr.v.x, back.v.y - gr.v.y) || 1;
-    const ux = (back.v.x - gr.v.x) / tot, uy = (back.v.y - gr.v.y) / tot;
-    const nx = -uy, ny = ux;
-    const hw = Math.max(45, Math.min(95, tot * 0.26));   // 코리더 반폭(m)
-    const ex = 40;                                        // 그린 뒤·티 뒤 여유(m)
-    const a1 = { x: gr.v.x - ux * ex, y: gr.v.y - uy * ex };
-    const b1 = { x: back.v.x + ux * ex, y: back.v.y + uy * ex };
-    const c1 = P({ x: a1.x + nx * hw, y: a1.y + ny * hw });
-    const c2 = P({ x: b1.x + nx * hw, y: b1.y + ny * hw });
-    const c3 = P({ x: b1.x - nx * hw, y: b1.y - ny * hw });
-    const c4 = P({ x: a1.x - nx * hw, y: a1.y - ny * hw });
+  if (onSat && pathV) {
+    const hw = Math.max(45, Math.min(95, totPath * 0.26));   // 코리더 반폭(m)
+    const ex = 40;                                            // 그린 뒤·티 뒤 여유(m)
+    const L = [], Rr = [];
+    for (let d = -ex; d <= totPath + ex; d += 12) {
+      const q = atD(Math.max(0, Math.min(totPath, d)));
+      const e = d < 0 ? d : (d > totPath ? d - totPath : 0);  // 양 끝 연장
+      const bx = q.x + q.ux * e, by = q.y + q.uy * e;
+      L.push(P({ x: bx - q.uy * hw, y: by + q.ux * hw }));
+      Rr.push(P({ x: bx + q.uy * hw, y: by - q.ux * hw }));
+    }
     g.save();
-    g.beginPath();
-    g.rect(0, 0, W, H);
-    g.moveTo(c1.x, c1.y); g.lineTo(c2.x, c2.y); g.lineTo(c3.x, c3.y); g.lineTo(c4.x, c4.y); g.closePath();
+    g.beginPath(); g.rect(0, 0, W, H);
+    g.moveTo(L[0].x, L[0].y);
+    L.forEach(q => g.lineTo(q.x, q.y));
+    for (let i = Rr.length - 1; i >= 0; i--) g.lineTo(Rr[i].x, Rr[i].y);
+    g.closePath();
     g.fillStyle = 'rgba(5,18,11,.58)';
     g.fill('evenodd');
     g.restore();
   }
 
   if (onSat) { g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 5; }
-  if (me && gr) {
-    const a = P(me.v), b = P(gr.v);
+  if (pathV && (me || tee)) {
+    const from = (me || tee).v;
+    const d0 = nearD(from);                            // 내 위치가 경로상 어디쯤
     g.strokeStyle = onSat ? '#ffffffcc' : '#8fc6a2'; g.lineWidth = 2; g.setLineDash([6, 6]);
-    g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); g.setLineDash([]);
+    g.beginPath();
+    const s0 = P(from); g.moveTo(s0.x, s0.y);
+    for (let d = d0; d > 0; d -= 10) { const q = P(atD(d)); g.lineTo(q.x, q.y); }
+    const ge = P(gr.v); g.lineTo(ge.x, ge.y);
+    g.stroke(); g.setLineDash([]);
   }
 
   // 홀컵 — 깃발만 (그린 모양은 위성 사진이 보여준다)
@@ -709,12 +748,10 @@ function drawMap() {
   }
   // 드라이버 낙하 지점 (티에서 설정 거리만큼)
   const drv = +DB.cfg.drive || 0;
-  if (gr && tee && drv > 20) {
-    const tot = distM(p.gc, p.tee);
+  if (pathV && drv > 20) {
+    const tot = totPath;
     if (drv < tot - 15) {
-      const t = (tot - drv) / tot;                       // 그린 기준 비율
-      const v = { x: gr.v.x + (tee.v.x - gr.v.x) * t, y: gr.v.y + (tee.v.y - gr.v.y) * t };
-      const q = P(v);
+      const q = P(atD(tot - drv));
       g.strokeStyle = '#ffd34d'; g.lineWidth = 2.5; g.setLineDash([4, 4]);
       g.beginPath(); g.arc(q.x, q.y, 13, 0, 7); g.stroke(); g.setLineDash([]);
       g.fillStyle = '#ffd34d';
