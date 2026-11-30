@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-11-30 23:30';
+const BUILD = '2026-11-30 23:40';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -726,6 +726,7 @@ function drawCard() {
     half(`전반 · ${nineOf(DB.cfg.nineA).name}`, 0, 9) +
     half(`후반 · ${nineOf(DB.cfg.nineB).name}`, 9, 18) +
     `<div class="ct-lb">합계</div><div class="tots">${totals}</div>`;
+  syncSaveBtn();
   drawPast();
 }
 
@@ -738,14 +739,27 @@ function drawPast() {
 }
 $('cardBtn').onclick = () => { drawCard(); show('card'); };
 $('cardBack').onclick = () => { show('play'); drawHole(); };
+function syncSaveBtn() {
+  const b = $('saveRound'); if (!b) return;
+  const { done, all } = roundLeft();
+  const ready = all > 0 && done >= all;
+  b.classList.toggle('off', !ready);
+  b.textContent = ready ? '이 라운드 저장' : `이 라운드 저장 (스코어 ${done}/${all})`;
+}
+
 $('saveRound').onclick = () => {
-  const total = R.holes.reduce((s, h) => s + (scoreOf('나', holeKey(h)).s || 0), 0);
+  const me = players()[0];
+  const { done, all } = roundLeft();
+  if (done < all) {
+    if (!confirm(`아직 ${all - done}개 홀 스코어가 비어 있습니다.\n그래도 저장할까요?`)) return;
+  }
+  const total = R.holes.reduce((s, h) => s + (scoreOf(me, holeKey(h)).s || 0), 0);
   const courses = `${nineOf(DB.cfg.nineA).name}·${nineOf(DB.cfg.nineB).name}`;
   const d = new Date();
   const date = `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`;
   DB.rounds = DB.rounds || [];
   DB.rounds.push({ date, courses, total, tee: DB.cfg.tee,
-    detail: R.holes.map(h => ({ k: holeKey(h), s: scoreOf('나', holeKey(h)).s || 0, p: scoreOf('나', holeKey(h)).p || 0 })) });
+    detail: R.holes.map(h => ({ k: holeKey(h), s: scoreOf(me, holeKey(h)).s || 0, p: scoreOf(me, holeKey(h)).p || 0 })) });
   save();
   $('cardNote').textContent = `${date} 라운드를 저장했습니다 (총 ${total}타).`;
   drawPast();
