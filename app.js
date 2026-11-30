@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-12-01 05:55';
+const BUILD = '2026-12-01 06:05';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -551,15 +551,12 @@ function drawSat(g, W, H, base, ang, cx, cy, sc) {
   return drew;
 }
 
+let mapWait = 0;                 // 지도 칸이 아직 0px일 때 다시 그리기 위한 횟수
 function drawMap() {
-  const D = v => { try { document.body.dataset.dm = v; } catch (e) {} };
-  D('start');
   const cv = $('holeMap');
-  if (!cv || !R) { D('no cv/R cv=' + !!cv + ' R=' + !!R); return; }
+  if (!cv || !R) return;
   const h = curHole();
-  D('hole ' + JSON.stringify(h));
   const p = pointsOf(h);
-  D('pts gc=' + !!p.gc + ' tee=' + !!p.tee);
   const hint = $('mapHint');
   if (!p.gc) { hint.hidden = false; hint.textContent = '그린 위치를 등록하면 홀 그림이 나옵니다'; clearCanvas(cv); return; }
   hint.hidden = true;
@@ -584,6 +581,11 @@ function drawMap() {
 
   // 화면 맞추기
   const W = cv.clientWidth, H = cv.clientHeight, dpr = window.devicePixelRatio || 1;
+  if (!W || !H) {                                  // 화면 전환 중이면 보일 때 다시 그린다
+    if (mapWait < 60) { mapWait++; requestAnimationFrame(() => { try { drawMap(); } catch (e) {} }); }
+    return;
+  }
+  mapWait = 0;
   cv.width = W * dpr; cv.height = H * dpr;
   const g = cv.getContext('2d');
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -605,7 +607,6 @@ function drawMap() {
   const P = v => ({ x: W / 2 + (v.x - cx) * sc, y: H / 2 - (v.y - cy) * sc });
   MAPV = { base, ang, cx, cy, sc, W, H };
 
-  D('sized ' + W + 'x' + H);
   const onSat = drawSat(g, W, H, base, ang, cx, cy, sc);
 
   // 페어웨이 선 (위성 사진에서는 실제 페어웨이가 보이므로 생략)
@@ -1066,6 +1067,11 @@ function pkZoom(dz, X, Y) {
 function drawPick() {
   const cv = $('pkCanvas'); if (!cv) return;
   const W = cv.clientWidth, H = cv.clientHeight, dpr = window.devicePixelRatio || 1;
+  if (!W || !H) {                                  // 화면 전환 중이면 보일 때 다시 그린다
+    if (mapWait < 60) { mapWait++; requestAnimationFrame(() => { try { drawMap(); } catch (e) {} }); }
+    return;
+  }
+  mapWait = 0;
   cv.width = W * dpr; cv.height = H * dpr;
   const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.fillStyle = '#1d2a1f'; g.fillRect(0, 0, W, H);
