@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-11-30 18:35';
+const BUILD = '2026-11-30 19:10';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -184,6 +184,9 @@ function drawHole() {
   $('holeSub').textContent = `파 ${info.par} · ${teeName} ${info.m}${uName()}`;
   shotFrom = null; $('shotOut').textContent = '';
   $('shotBtn').textContent = '샷 위치 기록';
+  const need = !pointsOf(h).gc;
+  $('teeAsk').hidden = !need;
+  $('shotBtn').hidden = need;
   drawDist(); gpsText($('gpsState'));
   try { syncSatBtn(); drawMap(); drawPoiDist(); drawScore(); } catch (e) {}
 }
@@ -218,6 +221,21 @@ function drawDist() {
 
 $('prevHole').onclick = () => { if (R.i > 0) { R.i--; drawHole(); } };
 $('nextHole').onclick = () => { if (R.i < R.holes.length - 1) { R.i++; drawHole(); } };
+
+/* 티에 서서 누르면: 그 자리를 티로 저장하고 곧바로 그린을 찍게 해준다 */
+$('teeHereBtn').onclick = () => {
+  if (!lastPos) { toast('위치를 아직 못 잡았습니다'); return; }
+  const key = holeKey(curHole());
+  const p = DB.pts[key] = DB.pts[key] || {};
+  p.tee = { lat: +lastPos.lat.toFixed(7), lng: +lastPos.lng.toFixed(7) };
+  save();
+  PK.lat = lastPos.lat; PK.lng = lastPos.lng;
+  PK.zf = 17.3;                       // 티 기준 400m 남짓 — 홀 전체가 들어온다
+  PK.opened = true;
+  PK.needGreen = true;
+  pkOpen(curHole());
+  toast('티 저장됨 — 그린 한가운데를 찍어주세요');
+};
 
 $('shotBtn').onclick = () => {
   if (!lastPos) { toast('위치를 아직 못 잡았습니다'); return; }
@@ -779,7 +797,14 @@ function pkSave(def) {
   const pt = { lat: +PK.lat.toFixed(7), lng: +PK.lng.toFixed(7) };
   if (def.k) { p[def.k] = pt; PK.last = { key, k: def.k }; }
   else { (p.pois = p.pois || []).push(Object.assign({ t: def.t }, pt)); PK.last = { key, poi: true }; }
-  save(); drawPick(); pkList(); toast(def.n + ' 찍었습니다');
+  save(); drawPick(); pkList();
+  if (PK.needGreen && def.k === 'gc') {
+    PK.needGreen = false;
+    toast('그린 저장됨 — 거리 표시됩니다');
+    if (R) { show('play'); drawHole(); }
+    return;
+  }
+  toast(def.n + ' 찍었습니다');
 }
 
 /* 이 홀에 찍힌 지점들이 화면에 꽉 차도록 맞춘다 */
@@ -788,7 +813,11 @@ function pkFit() {
   const list = [p.gc, p.gf, p.gb, p.tee].filter(Boolean).concat(p.pois || []);
   if (!list.length) return false;
   const { W, H } = pkSize();
-  if (list.length === 1) { PK.lat = list[0].lat; PK.lng = list[0].lng; PK.zf = 18.4; return true; }
+  if (list.length === 1) {
+    PK.lat = list[0].lat; PK.lng = list[0].lng;
+    PK.zf = (p.gc || p.gf || p.gb) ? 18.4 : 17.3;   // 그린이 아직이면 홀 전체가 보이게
+    return true;
+  }
   const lats = list.map(o => o.lat), lngs = list.map(o => o.lng);
   const c = { lat: (Math.min(...lats) + Math.max(...lats)) / 2,
               lng: (Math.min(...lngs) + Math.max(...lngs)) / 2 };

@@ -7,10 +7,10 @@
 <meta name="theme-color" content="#0b6b3a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="골프GPS">
-<link rel="manifest" href="manifest.webmanifest?v=12">
+<link rel="manifest" href="manifest.webmanifest?v=13">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
 
@@ -129,6 +129,12 @@
   </div>
 
   <div class="shot">
+    <div id="teeAsk" class="teeask" hidden>
+      <b>이 홀은 그린 위치가 아직 없습니다.</b>
+      <span>티에 서서 아래를 누르면 그 자리를 티로 저장하고, 바로 위성 사진이 뜹니다.
+      눈앞에 보이는 그린을 한 번 찍으면 끝입니다.</span>
+      <button id="teeHereBtn" class="big alt" type="button">📍 지금 티에 있습니다</button>
+    </div>
     <button id="shotBtn" class="big">샷 위치 기록</button>
     <div id="shotOut" class="shot-out"></div>
   </div>
@@ -300,7 +306,7 @@
 </section>
 
 <div id="toast" hidden></div>
-<script src="course.js?v=12"></script>
-<script src="app.js?v=12"></script>
+<script src="course.js?v=13"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>
