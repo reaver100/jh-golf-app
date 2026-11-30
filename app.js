@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-11-30 18:35';
+const BUILD = '2026-11-30 18:55';
 const $ = id => document.getElementById(id);
 const KEY = 'golf.lassa.v1';
 const Y2M = 0.9144;
@@ -38,7 +38,7 @@ function distM(a, b) {
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(la1) * Math.cos(la2) * Math.sin(dLng / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(h));
 }
-const unit = () => DB.cfg.unit;
+const unit = () => 'm';          // 거리는 항상 미터
 const toUnit = m => unit() === 'm' ? m : m / Y2M;          // 저장은 항상 미터
 const ydToUnit = yd => unit() === 'm' ? yd * Y2M : yd;
 const uName = () => unit() === 'm' ? 'm' : 'yd';
@@ -111,8 +111,6 @@ function drawHome() {
 
   $('teeBtns').innerHTML = COURSE.tees
     .map(t => `<button class="tee ${DB.cfg.tee === t.id ? 'on' : ''}" data-tee="${t.id}">${t.name}</button>`).join('');
-  $('unitBtns').innerHTML = ['m', 'yd']
-    .map(u => `<button class="tee ${unit() === u ? 'on' : ''}" data-unit="${u}">${u === 'm' ? '미터' : '야드'}</button>`).join('');
   $('mates').value = DB.cfg.mates || '';
   $('mates').onchange = () => { DB.cfg.mates = $('mates').value.trim(); save(); };
   $('ver').textContent = 'v ' + BUILD + ' · ' + COURSE.name + ' ' + COURSE.where;
@@ -120,10 +118,6 @@ function drawHome() {
 $('teeBtns').onclick = e => {
   const b = e.target.closest('[data-tee]'); if (!b) return;
   DB.cfg.tee = b.dataset.tee; save(); drawHome();
-};
-$('unitBtns').onclick = e => {
-  const b = e.target.closest('[data-unit]'); if (!b) return;
-  DB.cfg.unit = b.dataset.unit; save(); drawHome(); if (R) drawHole();
 };
 
 $('startBtn').onclick = () => {
