@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-11-30 22:45';
+const BUILD = '2026-11-30 22:55';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -508,8 +508,9 @@ function drawMap() {
   g.fillStyle = '#e8b422';
   g.beginPath(); g.moveTo(gp.x, gp.y - 18); g.lineTo(gp.x + 13, gp.y - 13); g.lineTo(gp.x, gp.y - 8); g.fill();
 
-  // 그린 앞/뒤
+  // 그린 앞/뒤 (직접 찍은 것만 — 자동 계산분은 그린 원과 겹쳐 지저분하다)
   [['gf', '앞'], ['gb', '뒤']].forEach(([k, lb]) => {
+    if (p.gEdgeAuto) return;
     const o = list.find(x => x.kind === k); if (!o) return;
     const q = P(o.v);
     g.fillStyle = '#ffffffcc'; g.strokeStyle = '#1d7a46';
@@ -613,8 +614,10 @@ function drawPoiDist() {
     const k = POI_KINDS.find(x => x.t === o.t) || { n: o.t, c: '#999' };
     items.push({ n: k.n, c: k.c, d: distM(lastPos, o) });
   });
-  if (p.gf) items.push({ n: '그린 앞', c: '#2f9e5f', d: distM(lastPos, p.gf) });
-  if (p.gb) items.push({ n: '그린 뒤', c: '#1d7a46', d: distM(lastPos, p.gb) });
+  if (!p.gEdgeAuto) {                       // 직접 찍은 앞/뒤만 칩으로 보여준다
+    if (p.gf) items.push({ n: '그린 앞', c: '#2f9e5f', d: distM(lastPos, p.gf) });
+    if (p.gb) items.push({ n: '그린 뒤', c: '#1d7a46', d: distM(lastPos, p.gb) });
+  }
   items.sort((x, y) => x.d - y.d);
   box.innerHTML = items.map(x =>
     `<span class="pd"><i style="background:${x.c}"></i>${x.n}<b>${Math.round(toUnit(x.d))}${uName()}</b></span>`).join('');
