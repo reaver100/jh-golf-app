@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-12-01 05:30';
+const BUILD = '2026-12-01 05:40';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -294,7 +294,7 @@ function drawHole() {
   try { checkTee(); syncEndBtn(); } catch (e) {}
   drawDist(); gpsText($('gpsState')); syncTeeBtn();
   try { drawScore(); } catch (e) {}
-  try { syncSatBtn(); drawMap(); drawPoiDist(); } catch (e) {}
+  try { syncSatBtn(); drawMap(); drawPoiDist(); } catch (e) { console.error('drawMap', e); }
 }
 
 function turnsOf(h) {
@@ -373,7 +373,7 @@ function drawDist() {
     const d = Math.round(toUnit(distM(shotFrom, lastPos)));
     $('shotOut').textContent = `친 지점에서 ${d}${uName()}`;
   }
-  try { drawMap(); drawPoiDist(); } catch (e) {}
+  try { drawMap(); drawPoiDist(); } catch (e) { console.error('drawMap', e); }
 }
 
 $('prevHole').onclick = () => { if (R.i > 0) { R.i--; drawHole(); } };
