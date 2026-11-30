@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-11-30 23:10';
+const BUILD = '2026-11-30 23:25';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -211,7 +211,8 @@ function drawHole() {
   $('shotBtn').hidden = need;
   try { checkTee(); syncEndBtn(); } catch (e) {}
   drawDist(); gpsText($('gpsState'));
-  try { syncSatBtn(); drawMap(); drawPoiDist(); drawScore(); } catch (e) {}
+  try { drawScore(); } catch (e) {}
+  try { syncSatBtn(); drawMap(); drawPoiDist(); } catch (e) {}
 }
 
 function cupOf(nine, no) {
@@ -452,9 +453,9 @@ function drawMap() {
 
   // 기준: 그린. 위쪽이 '그린 방향'이 되도록 회전
   const base = p.gc;
-  const from = lastPos || p.tee || p.gb;
-  const f = toXY(base, from);
-  const ang = Math.atan2(-f.x, -f.y);              // from -> green 방향을 위로
+  const from = lastPos || p.tee || p.gb || p.gf;   // 셋 다 없을 수 있다(위치 잡기 전)
+  let ang = 0;                                     // 기준이 없으면 북쪽이 위
+  if (from) { const f = toXY(base, from); ang = Math.atan2(-f.x, -f.y); }
   const rot = (v) => ({
     x: v.x * Math.cos(ang) - v.y * Math.sin(ang),
     y: v.x * Math.sin(ang) + v.y * Math.cos(ang)
@@ -1150,7 +1151,6 @@ async function osmNearest(fromHome) {
     say('공개 지도 조회에 실패했습니다 (인터넷 또는 서버 문제). 현장 등록을 써 주세요.');
   }
 }
-$('osmBtn').onclick = () => osmNearest(true);
 
 /* ---------- 등록 현황 ---------- */
 $('regBtn').onclick = () => {
