@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-11-30 19:35';
+const BUILD = '2026-11-30 19:40';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -780,7 +780,7 @@ function pkList() {
   const info = holeInfo({ nine: PK.nine, no: PK.no });
   let s = on.length || np
     ? on.join(' · ') + (np ? (on.length ? ' · ' : '') + '지점 ' + np + '개' : '')
-    : '<b>이 홀은 아직 비어 있습니다.</b><br><span class="dim">지도를 옮겨 홀을 찾은 뒤 그린 중앙부터 찍으세요. 하나라도 찍으면 다음부터는 이 홀만 꽉 차게 보입니다.</span>';
+    : '<b>이 홀은 아직 비어 있습니다.</b><br><span class="dim">먼저 <b>티</b>를 찍으세요. 그 자리를 가운데 놓고 홀 길이에 맞게 다시 잡아줍니다. 그 다음 <b>그린 중앙</b>을 찍으면 끝입니다.</span>';
   if (p.tee && p.gc) {
     const d = Math.round(distM(p.tee, p.gc));
     const card = info.m || null;
