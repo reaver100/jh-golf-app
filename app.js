@@ -233,7 +233,6 @@ function markTeeHere() {
   PK.lat = lastPos.lat; PK.lng = lastPos.lng;
   PK.zf = zfForHole(holeInfo(curHole()).m);
   PK.opened = true;
-  PK.needGreen = true;
   if (!p.gc) {                       // 그린을 아직 모르면 찍게 한다
     PK.needGreen = true;
     pkOpen(curHole());
