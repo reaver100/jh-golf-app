@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-12-01 03:30';
+const BUILD = '2026-12-01 04:10';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -227,8 +227,6 @@ function drawHome() {
     const v = Math.max(80, Math.min(330, +$('driveLen').value || 200));
     DB.cfg.drive = v; $('driveLen').value = v; save();
   };
-  $('mates').value = DB.cfg.mates || '';
-  $('mates').onchange = () => { DB.cfg.mates = $('mates').value.trim(); save(); };
   $('homeCourse').textContent = COURSE.name;
   $('homeWhere').textContent = COURSE.where;
   $('ver').textContent = 'v ' + BUILD + ' · ' + COURSE.name;
@@ -837,8 +835,7 @@ function drawPoiDist() {
 
 /* ---------- 스코어 ---------- */
 function players() {
-  const mates = (DB.cfg.mates || '').split(',').map(s => s.trim()).filter(Boolean).slice(0, 3);
-  return ['나', ...mates];
+  return ['나'];
 }
 function scoreOf(who, key) { return (DB.scores[key] || {})[who] || { s: 0, p: 0 }; }
 function setScore(who, key, v) {
