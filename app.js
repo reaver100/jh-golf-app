@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-11-30 21:50';
+const BUILD = '2026-11-30 21:58';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -244,7 +244,7 @@ function markTeeHere() {
   PK.lat = lastPos.lat; PK.lng = lastPos.lng;
   PK.zf = zfForHole(holeInfo(curHole()).m);
   PK.opened = true;
-  if (!p.gc) {                       // 그린을 아직 모르면 찍게 한다
+  if (!pointsOf(curHole()).gc) {     // 그린을 아직 모르면 찍게 한다
     PK.needGreen = true;
     pkOpen(curHole());
     toast('티 저장됨 — 그린 한가운데를 찍어주세요');
