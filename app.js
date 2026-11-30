@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-11-30 17:05';
+const BUILD = '2026-11-30 17:25';
 const $ = id => document.getElementById(id);
 const KEY = 'golf.lassa.v1';
 const Y2M = 0.9144;
@@ -376,7 +376,7 @@ $('poiList').onclick = e => {
 };
 
 $('markBtn').onclick = () => { drawMark(); show('mark'); };
-$('markBack').onclick = () => { drawHole(); show('play'); };
+$('markBack').onclick = () => { show('play'); drawHole(); };
 $('markList').onclick = async e => {
   const b = e.target.closest('[data-mk]'); if (!b) return;
   const k = b.dataset.mk;
@@ -470,7 +470,7 @@ function drawCellEdit() {
 }
 
 $('noteBtn').onclick = () => { selCell = null; drawNote(); show('note'); };
-$('noteBack').onclick = () => { drawHole(); show('play'); };
+$('noteBack').onclick = () => { show('play'); drawHole(); };
 $('greenGrid').onclick = e => {
   const b = e.target.closest('[data-c]'); if (!b) return;
   selCell = b.dataset.c; drawNote();
