@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-12-01 16:20';
+const BUILD = '2026-12-01 16:50';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -294,6 +294,7 @@ function drawHole() {
   try { checkTee(); syncEndBtn(); } catch (e) {}
   drawDist(); gpsText($('gpsState')); syncTeeBtn();
   try { drawScore(); } catch (e) {}
+  try { syncGuide(); } catch (e) {}
   try { syncSatBtn(); drawMap(); drawPoiDist(); } catch (e) { console.error('drawMap', e); }
 }
 
@@ -563,6 +564,20 @@ function drawSat(g, W, H, base, ang, cx, cy, sc) {
 }
 
 let mapWait = 0;                 // 지도 칸이 아직 0px일 때 다시 그리기 위한 횟수
+function guideFor(h) {
+  if (!COURSE || !COURSE.guideUrl) return null;
+  const keys = Object.keys(COURSE.nines);
+  const n = keys.indexOf(h.nine) * 9 + h.no;
+  return COURSE.guideUrl.replace('{NN}', String(n).padStart(2, '0'));
+}
+
+function syncGuide() {
+  const w = $('guideWrap'), a = $('guideLink');
+  if (!w || !a) return;
+  const u = guideFor(curHole());
+  if (u) { a.href = u; w.style.display = 'block'; } else { w.style.display = 'none'; }
+}
+
 function drawMap() {
   const cv = $('holeMap');
   if (!cv || !R) return;

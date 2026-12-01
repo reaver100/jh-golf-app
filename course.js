@@ -109,6 +109,8 @@ COURSES.route52 = {
   aliases: ['루트52', '루트52CC', '루트52컨트리클럽', 'ROUTE52', 'Route 52', '여주'],
   holes: 18,
   center: { lat: 37.34776, lng: 127.72438 },
+  /* 공식 홈페이지 코스공략 - {NN}에 홀 번호(01~18)가 들어간다 */
+  guideUrl: 'https://www.route52cc.com/mobile/course/course{NN}.asp',
   tees: [
     { id: 'white', name: '화이트' },
     { id: 'gold',  name: '옐로우' },
