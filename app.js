@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-12-01 15:35';
+const BUILD = '2026-12-01 15:45';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -1352,6 +1352,23 @@ $('regBtn').onclick = () => {
   show('reg');
 };
 $('regBack').onclick = () => show('home');
+
+/* 라운드에서 티 버튼으로 잡은 위치를 글로 뽑는다 — 보내주면 앱에 영구 등록한다 */
+$('expBtn').onclick = () => {
+  const out = [];
+  for (const [k, n] of Object.entries(COURSE.nines)) {
+    for (let i = 1; i <= 9; i++) {
+      const t = (DB.pts[k + '-' + i] || {}).tee;
+      if (t) out.push(n.name + ' ' + i + '번  ' + t.lat.toFixed(5) + ', ' + t.lng.toFixed(5));
+    }
+  }
+  const box = $('expOut');
+  box.value = out.length
+    ? COURSE.name + ' — 라운드에서 잡은 티 ' + out.length + '곳\n' + out.join('\n')
+    : '아직 티에서 버튼을 누른 홀이 없습니다.';
+  box.style.display = 'block';
+  box.focus(); box.select();
+};
 
 /* ---------- 백업 ---------- */
 $('expBtn').onclick = async () => {
