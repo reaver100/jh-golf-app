@@ -137,7 +137,7 @@ COURSES.route52 = {
   turns: {},
 
   /* 티는 아직 없다. 라운드에서 홀마다 티 버튼을 누르면 잡힌다. */
-  teeW: { a: [{ lat: 37.34977, lng: 127.72660 },null,null,null,null,null,null,null,null],
+  teeW: { a: [{ lat: 37.34967, lng: 127.72602 },null,null,null,null,null,null,null,null],
           b: [{ lat: 37.35278, lng: 127.72476 },null,null,null,null,null,null,null,null] },
 
   /* 그린 후보 — 카카오지도 홀 번호 표시에서 읽었다. 번호마다 두 곳(A코스·B코스)이라
