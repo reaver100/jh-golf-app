@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-12-01 15:45';
+const BUILD = '2026-12-01 16:20';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -325,6 +325,17 @@ function pointsOf(h) {
   if (!p.tee) {
     const t = teeOf(h.nine, h.no);
     if (t) p = Object.assign({}, p, { tee: t, teeAuto: true });
+  }
+  if (!p.gc && p.tee && COURSE && COURSE.greenPick) {
+    /* 그린 후보가 번호마다 여러 곳일 때, 티에서 공식 거리에 맞는 곳을 고른다 */
+    const want = holeInfo(h).m;
+    let best = null;
+    COURSE.greenPick.forEach(c => {
+      if (c.n !== h.no) return;
+      const gap = Math.abs(distM(p.tee, c) - want);
+      if (!best || gap < best.gap) best = { gap, c };
+    });
+    if (best && best.gap <= 45) p = Object.assign({}, p, { gc: best.c, gcAuto: true });
   }
   // 앞/뒤를 따로 찍지 않았으면 홀 방향으로 중앙에서 앞뒤로 벌려 잡는다
   if (p.gc && (!p.gf || !p.gb)) {

@@ -24,7 +24,7 @@ function checkCourse(C) {
     for (let i = 0; i < 9; i++) {
       const no = i + 1, tag = N.name + ' ' + no + '번';
       const gc = cups[i], tee = tees[i], of = N.white[i];
-      if (!gc) { fail(tag + ': 그린 좌표 없음'); continue; }
+      if (!gc) { skip(tag + ': 그린 미등록'); continue; }
       if (!inBox(C, gc)) fail(tag + ': 그린이 코스 범위 밖이다');
       if (!tee) { skip(tag + ': 화이트 티 미등록'); continue; }
       if (!inBox(C, tee)) fail(tag + ': 티가 코스 범위 밖이다');
