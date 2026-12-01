@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-12-01 16:50';
+const BUILD = '2026-12-01 16:55';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -179,7 +179,22 @@ function gpsText(el) {
 }
 
 function startGps() {
-  if (watchId !== null || !navigator.geolocation) return;
+  if (watchId !== null) return;
+  /* 미리보기용: 주소에 ?sim=위도,경도 를 붙이면 그 자리에 서 있는 것으로 친다 */
+  const sim = new URLSearchParams(location.search).get('sim');
+  if (sim) {
+    const [la, ln] = sim.split(',').map(Number);
+    if (isFinite(la) && isFinite(ln)) {
+      watchId = -1;
+      const tick = () => {
+        lastPos = { lat: la, lng: ln, acc: 5 };
+        drawDist(); gpsText($('gpsState')); syncTeeBtn(); gpsText($('gpsState2'));
+      };
+      tick(); setInterval(tick, 1500);
+      return;
+    }
+  }
+  if (!navigator.geolocation) return;
   watchId = navigator.geolocation.watchPosition(
     p => {
       lastPos = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy || 99 };
