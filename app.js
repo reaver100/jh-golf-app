@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-12-02 12:10';
+const BUILD = '2026-12-02 12:30';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -617,13 +617,56 @@ function syncGuide() {
   a.style.display = u ? 'block' : 'none';
 }
 
+/* 그린 미등록 홀: 공략선 없이 위성 사진만. 가운데는 내 위치, 없으면 티나 골프장 한가운데 */
+function drawBareSat(cv, p, hint) {
+  const c = lastPos || p.tee || (COURSE && COURSE.center);
+  const W = cv.clientWidth, H = cv.clientHeight, dpr = window.devicePixelRatio || 1;
+  if (!W || !H) {
+    if (mapWait < 60) { mapWait++; requestAnimationFrame(() => { try { drawMap(); } catch (e) {} }); }
+    return;
+  }
+  mapWait = 0;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  if (!c) { MAPV = null; hint.hidden = false; hint.textContent = '위치를 잡으면 위성 사진이 나옵니다'; return; }
+  const sc = Math.min(W, H) / 350;                 // 짧은 쪽이 350m쯤 보이게
+  const on = drawSat(g, W, H, c, 0, 0, 0, sc);     // 북쪽이 위
+  MAPV = on ? { base: c, ang: 0, cx: 0, cy: 0, sc, W, H } : null;
+  hint.hidden = on;
+  if (!on) { hint.textContent = satOn() ? '위성 사진 불러오는 중…' : '그린 위치를 등록하면 홀 그림이 나옵니다'; return; }
+  const P = v => ({ x: W / 2 + v.x * sc, y: H / 2 - v.y * sc });
+  if (TAP) {                                       // 눌러놓은 지점과 나까지의 거리
+    const q = P(toXY(c, TAP));
+    g.strokeStyle = '#c0392b'; g.lineWidth = 2; g.setLineDash([6, 5]);
+    if (lastPos) { const m = P(toXY(c, lastPos)); g.beginPath(); g.moveTo(m.x, m.y); g.lineTo(q.x, q.y); g.stroke(); }
+    g.setLineDash([]);
+    g.fillStyle = '#ffffff'; g.strokeStyle = '#c0392b'; g.lineWidth = 3;
+    g.beginPath(); g.arc(q.x, q.y, 8, 0, 7); g.fill(); g.stroke();
+    if (lastPos) {
+      const txt = Math.round(toUnit(distM(lastPos, TAP))) + uName();
+      g.font = '800 13px system-ui'; g.textAlign = 'center';
+      const w = g.measureText(txt).width + 12;
+      g.fillStyle = '#ffffffe8'; g.strokeStyle = '#cfe3d4'; g.lineWidth = 1;
+      g.beginPath(); g.roundRect(q.x - w / 2, q.y - 34, w, 22, 11); g.fill(); g.stroke();
+      g.fillStyle = '#243b2c'; g.fillText(txt, q.x, q.y - 19);
+    }
+  }
+  if (lastPos) {                                   // 내 자리
+    const q = P(toXY(c, lastPos));
+    g.fillStyle = '#ffffff'; g.strokeStyle = '#c0392b'; g.lineWidth = 3;
+    g.beginPath(); g.arc(q.x, q.y, 9, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = '#c0392b'; g.beginPath(); g.arc(q.x, q.y, 4, 0, 7); g.fill();
+  }
+}
+
 function drawMap() {
   const cv = $('holeMap');
   if (!cv || !R) return;
   const h = curHole();
   const p = pointsOf(h);
   const hint = $('mapHint');
-  if (!p.gc) { hint.hidden = false; hint.textContent = '그린 위치를 등록하면 홀 그림이 나옵니다'; clearCanvas(cv); return; }
+  // 그린이 아직 없어도 위성 사진은 띄운다 — 홀 생김새를 눈으로 보려고
+  if (!p.gc) { drawBareSat(cv, p, hint); return; }
   hint.hidden = true;
 
   const pts = [];
