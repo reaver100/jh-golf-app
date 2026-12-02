@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-12-02 15:15';
+const BUILD = '2026-12-02 15:25';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -498,7 +498,7 @@ function toXY(c, p) {
 
 /* ---------- 위성 지도 (브이월드 / 국토교통부) ---------- */
 const VWORLD_KEY = 'D46B136E-92F7-4752-BB06-0692A1C86BC1';
-const SAT = { cache: new Map(), timer: null, hadTile: false };
+const SAT = { cache: new Map(), fail: new Map(), timer: null, hadTile: false };
 const satOn = () => true;      // 위성 고정. 그림 보기는 없앴다
 
 function satRedraw() {
@@ -518,8 +518,14 @@ function satTile(z, x, y) {
   if (im) return im.ready ? im : null;
   im = new Image();                       // crossOrigin 설정하지 않음(픽셀을 읽지 않으므로)
   im.ready = false;
-  im.onload = () => { im.ready = true; satRedraw(); };
-  im.onerror = () => { im.ready = false; };
+  im.onload = () => { im.ready = true; SAT.fail.delete(url); satRedraw(); };
+  // 한 번 실패한 타일을 영영 안 다시 받아서 그림으로 떨어지곤 했다. 몇 번은 다시 받아본다
+  im.onerror = () => {
+    im.ready = false;
+    const n2 = (SAT.fail.get(url) || 0) + 1;
+    SAT.fail.set(url, n2);
+    if (n2 <= 4) setTimeout(() => { SAT.cache.delete(url); satRedraw(); }, 500 * n2);
+  };
   im.src = url;
   SAT.cache.set(url, im);
   if (SAT.cache.size > 500) SAT.cache.delete(SAT.cache.keys().next().value);

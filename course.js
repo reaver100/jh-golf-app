@@ -348,7 +348,7 @@ COURSES.coveswing = {
         '18홀 중 최장. 아찔한 높이에서의 티샷, 아래쪽 좌측 POND. 짧게 굴리거나 장타자는 넘겨친다. 우측은 낭떠러지.'
       ] }
   },
-  tees: [ { id: 'blue', name: '블루' }, { id: 'white', name: '화이트' },
+  tees: [ { id: 'white', name: '화이트' }, { id: 'blue', name: '블루' },
           { id: 'gray', name: '그레이' }, { id: 'red', name: '레드' } ],
 
   teeW: {
