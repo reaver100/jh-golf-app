@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-12-02 12:40';
+const BUILD = '2026-12-02 12:45';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -684,7 +684,8 @@ function drawMap() {
 
   // 기준: 그린. 위쪽이 '그린 방향'이 되도록 회전
   const base = p.gc;
-  const from = lastPos || p.tee || p.gb || p.gf;   // 셋 다 없을 수 있다(위치 잡기 전)
+  // 돌리는 기준도 내 위치가 홀 근처일 때만. 멀면 티에서 그린 보는 방향으로 세운다
+  const from = pts.some(o => o.kind === 'me') ? lastPos : (p.tee || p.gb || p.gf || lastPos);
   let ang = 0;                                     // 기준이 없으면 북쪽이 위
   if (from) { const f = toXY(base, from); ang = Math.atan2(-f.x, -f.y); }
   const rot = (v) => ({
