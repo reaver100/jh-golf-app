@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-12-02 12:30';
+const BUILD = '2026-12-02 12:40';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -619,7 +619,11 @@ function syncGuide() {
 
 /* 그린 미등록 홀: 공략선 없이 위성 사진만. 가운데는 내 위치, 없으면 티나 골프장 한가운데 */
 function drawBareSat(cv, p, hint) {
-  const c = lastPos || p.tee || (COURSE && COURSE.center);
+  // 가운데는 이 홀의 티. 없으면 골프장 한가운데.
+  // 내 위치를 가운데로 잡으면 집에서 열었을 때 우리 동네가 나와 버린다
+  const base0 = p.tee || (COURSE && COURSE.center);
+  const near = lastPos && base0 && distM(lastPos, base0) < 800;
+  const c = base0 || lastPos;
   const W = cv.clientWidth, H = cv.clientHeight, dpr = window.devicePixelRatio || 1;
   if (!W || !H) {
     if (mapWait < 60) { mapWait++; requestAnimationFrame(() => { try { drawMap(); } catch (e) {} }); }
@@ -638,11 +642,11 @@ function drawBareSat(cv, p, hint) {
   if (TAP) {                                       // 눌러놓은 지점과 나까지의 거리
     const q = P(toXY(c, TAP));
     g.strokeStyle = '#c0392b'; g.lineWidth = 2; g.setLineDash([6, 5]);
-    if (lastPos) { const m = P(toXY(c, lastPos)); g.beginPath(); g.moveTo(m.x, m.y); g.lineTo(q.x, q.y); g.stroke(); }
+    if (near) { const m = P(toXY(c, lastPos)); g.beginPath(); g.moveTo(m.x, m.y); g.lineTo(q.x, q.y); g.stroke(); }
     g.setLineDash([]);
     g.fillStyle = '#ffffff'; g.strokeStyle = '#c0392b'; g.lineWidth = 3;
     g.beginPath(); g.arc(q.x, q.y, 8, 0, 7); g.fill(); g.stroke();
-    if (lastPos) {
+    if (near) {
       const txt = Math.round(toUnit(distM(lastPos, TAP))) + uName();
       g.font = '800 13px system-ui'; g.textAlign = 'center';
       const w = g.measureText(txt).width + 12;
@@ -651,7 +655,7 @@ function drawBareSat(cv, p, hint) {
       g.fillStyle = '#243b2c'; g.fillText(txt, q.x, q.y - 19);
     }
   }
-  if (lastPos) {                                   // 내 자리
+  if (near) {                                      // 내 자리 (홀 근처일 때만)
     const q = P(toXY(c, lastPos));
     g.fillStyle = '#ffffff'; g.strokeStyle = '#c0392b'; g.lineWidth = 3;
     g.beginPath(); g.arc(q.x, q.y, 9, 0, 7); g.fill(); g.stroke();
@@ -674,7 +678,9 @@ function drawMap() {
   add(p.gc, 'green'); add(p.gf, 'gf'); add(p.gb, 'gb'); add(p.tee, 'tee');
   turnsOf(h).forEach(t => add(t, 'turn'));
   (p.pois || []).forEach(o => add(o, o.t));
-  if (lastPos) add(lastPos, 'me');
+  // 내 위치는 이 홀 근처에 있을 때만 그림에 넣는다.
+  // 집에서 열어보면 수십 km 밖이라, 넣으면 그림이 그쪽까지 담느라 홀이 안 보인다
+  if (lastPos && distM(lastPos, p.gc) < 800) add(lastPos, 'me');
 
   // 기준: 그린. 위쪽이 '그린 방향'이 되도록 회전
   const base = p.gc;
@@ -889,8 +895,8 @@ function drawMap() {
     }
   }
 
-  // 손으로 누른 지점까지 직선거리
-  if (TAP && lastPos) {
+  // 손으로 누른 지점까지 직선거리 (내가 이 홀 근처에 있을 때만)
+  if (TAP && lastPos && me) {
     const q = P(rot(toXY(base, TAP)));
     const me2 = P(rot(toXY(base, lastPos)));
     g.strokeStyle = '#ffb000'; g.lineWidth = 2.5; g.setLineDash([5, 5]);
