@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-12-02 15:05';
+const BUILD = '2026-12-02 15:15';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -619,12 +619,22 @@ function syncGuide() {
   a.style.display = u ? 'block' : 'none';
 }
 
+/* 내가 이 홀 위에 있나 — 티~그린 선에서 150m 안이면 이 홀로 본다 */
+function onThisHole(me, p) {
+  if (!p || !p.gc) return false;
+  if (!p.tee) return distM(me, p.gc) < 420;          // 티를 모르면 그린 기준으로 넉넉히
+  const A = toXY(p.gc, p.tee), M = toXY(p.gc, me);   // 그린이 원점
+  const L2 = A.x * A.x + A.y * A.y;
+  const t = L2 ? Math.max(0, Math.min(1, (M.x * A.x + M.y * A.y) / L2)) : 0;
+  return Math.hypot(M.x - A.x * t, M.y - A.y * t) < 150;
+}
+
 /* 그린 미등록 홀: 공략선 없이 위성 사진만. 가운데는 내 위치, 없으면 티나 골프장 한가운데 */
 function drawBareSat(cv, p, hint) {
   // 가운데는 이 홀의 티. 없으면 골프장 한가운데.
   // 내 위치를 가운데로 잡으면 집에서 열었을 때 우리 동네가 나와 버린다
   const base0 = p.tee || (COURSE && COURSE.center);
-  const near = lastPos && base0 && distM(lastPos, base0) < 800;
+  const near = lastPos && base0 && distM(lastPos, base0) < 200;
   const c = base0 || lastPos;
   const W = cv.clientWidth, H = cv.clientHeight, dpr = window.devicePixelRatio || 1;
   if (!W || !H) {
@@ -680,9 +690,9 @@ function drawMap() {
   add(p.gc, 'green'); add(p.gf, 'gf'); add(p.gb, 'gb'); add(p.tee, 'tee');
   turnsOf(h).forEach(t => add(t, 'turn'));
   (p.pois || []).forEach(o => add(o, o.t));
-  // 내 위치는 이 홀 근처에 있을 때만 그림에 넣는다.
-  // 집에서 열어보면 수십 km 밖이라, 넣으면 그림이 그쪽까지 담느라 홀이 안 보인다
-  if (lastPos && distM(lastPos, p.gc) < 800) add(lastPos, 'me');
+  // 내 위치는 이 홀 위에 있을 때만 그림에 넣는다.
+  // 옆 홀이나 집에 있을 때 넣으면 그림이 거기까지 담느라 홀이 납작해진다
+  if (lastPos && onThisHole(lastPos, p)) add(lastPos, 'me');
 
   // 기준: 그린. 위쪽이 '그린 방향'이 되도록 회전
   const base = p.gc;
