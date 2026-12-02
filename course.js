@@ -297,3 +297,83 @@ COURSES.monarch = {
     'grand-9': [{ lat: 37.00401, lng: 127.62771 }]
   }
 };
+
+/* ================= 코브스윙 (경기 포천) =================
+   거리: 공식 홈페이지 코스 제원 그대로(미터).
+   티·그린: 지도에 그려준 파랑원(티)·빨간원(그린)·노란선(경로)에서 뽑았다. */
+COURSES.coveswing = {
+  id: 'coveswing',
+  name: '코브스윙',
+  where: '경기 포천시 삼육사로 1982',
+  aliases: ['코브스윙', '코브', 'COVE', 'cove swing', '코브스윙CC', '포천'],
+  holes: 18,
+  center: { lat: 37.86495, lng: 127.13221 },
+  guideUrl: 'https://coveswing.com/course/{NINE}.asp',
+  guideName: '코브스윙 공식 홈페이지',
+  nines: {
+    cove: { name: '코브',
+      par:    [  4,   4,   4,   4,   3,   4,   5,   3,   5],
+      blue:   [420, 368, 404, 329, 144, 354, 464, 119, 549],
+      white:  [376, 337, 371, 299, 127, 332, 437, 104, 518],
+      gray:   [342, 310, 338, 274, 127, 302, 414, 104, 476],
+      red:    [310, 286, 311, 247, 110, 268, 360,  77, 428],
+      img: ['https://coveswing.com/images/course/q01.jpg', 'https://coveswing.com/images/course/q02.jpg', 'https://coveswing.com/images/course/q03.jpg', 'https://coveswing.com/images/course/q04.jpg', 'https://coveswing.com/images/course/q05.jpg', 'https://coveswing.com/images/course/q06.jpg', 'https://coveswing.com/images/course/q07.jpg', 'https://coveswing.com/images/course/q08.jpg', 'https://coveswing.com/images/course/q09.jpg'],
+      tip: [
+        '완만한 상향코스. 넓은 페어웨이에 낙구지점은 평탄하고 그린까지 완만한 오르막. 그린 좌측보다 우측 공략이 유리.',
+        '낙구지점까지 하향, 전면 POND. 페어웨이 좌측으로 티샷하면 무난. 세컨샷은 짧은 완만한 오르막, 그린 중심 공략.',
+        'IP지점이 좌측으로 경사지고 그 아래는 옹벽. 우측 겨냥해 정확성 위주로. 그린 좌측앞 벙커, 2on 실패 시 공략 차이가 큼.',
+        '짧은 Par4. 낙구 시작점이 좁아 부담되나 IP 주변이 넓다. 홀 우측 겨냥. IP에서 그린까지 10m 고저차.',
+        '전형적인 내리막 Par3. 그린앞 POND와 벙커가 있으나 장애요소는 크지 않다. 티앞에 그늘집.',
+        '전체적으로 내리막. 페어웨이가 좁고 낙구지점에 벙커. 세컨샷은 내리막이니 짧게. 그린뒤 벙커 주의.',
+        '티에서 IP까지 평탄, 낙구지점 우측 벙커. 세컨샷은 좌측 도그레그 오르막이라 직접 공략이 쉽지 않다. 끊어 가는 편이 낫다.',
+        '짧고 심한 내리막 Par3. 티와 그린 사이 수목이 장애. 그린 우측 공략이 바람직. 바람 고려.',
+        '클럽하우스 조망. 까마득한 내리막에 낙구지점 앞 POND. 그린 우측 POND 피해 좌측 공략.'
+      ] },
+    swing: { name: '스윙',
+      par:    [  4,   4,   3,   5,   4,   4,   3,   4,   5],
+      blue:   [352, 344, 183, 438, 379, 352, 264, 367, 572],
+      white:  [338, 319, 160, 422, 339, 329, 218, 333, 547],
+      gray:   [310, 271, 135, 400, 317, 303, 171, 310, 481],
+      red:    [282, 243, 119, 270, 283, 262, 115, 274, 429],
+      img: ['https://coveswing.com/images/course/v01.jpg', 'https://coveswing.com/images/course/v02.jpg', 'https://coveswing.com/images/course/v03.jpg', 'https://coveswing.com/images/course/v04.jpg', 'https://coveswing.com/images/course/v05.jpg', 'https://coveswing.com/images/course/v06.jpg', 'https://coveswing.com/images/course/v07.jpg', 'https://coveswing.com/images/course/v08.jpg', 'https://coveswing.com/images/course/v09.jpg'],
+      tip: [
+        '좌 도그레그. 티에서 낙구지점은 내리막, 세컨샷은 오르막. POND를 넘겨야 한다. 안전하게는 페어웨이 우측.',
+        '연속으로 POND를 건너친다. 유일한 투그린 홀. 페어웨이 좌측은 낭떠러지, 티샷은 우측 공략.',
+        '오르막 경사가 심하고 그린 바닥이 안 보여 거리측정이 어렵다. 벙커를 피해 그린 좌측으로, 길면 넘어간다.',
+        '티에서 POND를 건너치는 내리막. 페어웨이 우측이 절벽이라 좌측을 보고 친다. 벙커 뒤쪽은 전부 낭떠러지.',
+        '약간 우측으로 휘어진 홀. 티샷 내리막, 세컨샷 오르막. 장타자는 앞쪽 벙커 고려해 우측 공략.',
+        '티샷은 평지, 세컨샷은 완만한 오르막. 우측 낭떠러지를 고려해 좌측으로. 그린도 좌측 공략.',
+        'Par3치고 거리가 긴 내리막. 그린 앞쪽 벙커가 부담. 좌측 낭떠러지 감안해 우측으로, 평소보다 멀리.',
+        '완만한 오르막. 페어웨이 우측 벙커를 피해 좌측 공략. 그린앞 벙커 때문에 거리를 조금 길게.',
+        '18홀 중 최장. 아찔한 높이에서의 티샷, 아래쪽 좌측 POND. 짧게 굴리거나 장타자는 넘겨친다. 우측은 낭떠러지.'
+      ] }
+  },
+  tees: [ { id: 'blue', name: '블루' }, { id: 'white', name: '화이트' },
+          { id: 'gray', name: '그레이' }, { id: 'red', name: '레드' } ],
+
+  teeW: {
+    cove: [
+      { lat: 37.86832, lng: 127.13672 }, { lat: 37.86741, lng: 127.13350 }, { lat: 37.86988, lng: 127.13663 },
+      { lat: 37.86843, lng: 127.13270 }, { lat: 37.86691, lng: 127.12817 }, { lat: 37.86455, lng: 127.12767 },
+      { lat: 37.86117, lng: 127.12808 }, { lat: 37.86525, lng: 127.13063 }, null
+    ],
+    swing: [
+      { lat: 37.86594, lng: 127.13622 }, { lat: 37.86281, lng: 127.13419 }, { lat: 37.85972, lng: 127.13369 },
+      { lat: 37.86038, lng: 127.13176 }, { lat: 37.86386, lng: 127.13226 }, { lat: 37.86087, lng: 127.13025 },
+      { lat: 37.86274, lng: 127.13038 }, { lat: 37.86091, lng: 127.12906 }, { lat: 37.86412, lng: 127.13009 }
+    ]
+  },
+  cups: {
+    cove: [
+      { lat: 37.86702, lng: 127.13277 }, { lat: 37.86908, lng: 127.13670 }, { lat: 37.86801, lng: 127.13314 },
+      { lat: 37.86701, lng: 127.12981 }, { lat: 37.86591, lng: 127.12747 }, { lat: 37.86158, lng: 127.12736 },
+      { lat: 37.86509, lng: 127.12830 }, { lat: 37.86461, lng: 127.12976 }, null
+    ],
+    swing: [
+      { lat: 37.86316, lng: 127.13467 }, { lat: 37.85994, lng: 127.13417 }, { lat: 37.86104, lng: 127.13298 },
+      { lat: 37.86403, lng: 127.13306 }, { lat: 37.86102, lng: 127.13087 }, { lat: 37.86369, lng: 127.13135 },
+      { lat: 37.86086, lng: 127.12970 }, { lat: 37.86378, lng: 127.13014 }, { lat: 37.86610, lng: 127.13579 }
+    ]
+  },
+  turns: {}
+};
