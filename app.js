@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-12-02 10:40';
+const BUILD = '2026-12-02 11:10';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -583,7 +583,18 @@ function guideFor(h) {
   if (!COURSE || !COURSE.guideUrl) return null;
   const keys = Object.keys(COURSE.nines);
   const n = keys.indexOf(h.nine) * 9 + h.no;
-  return COURSE.guideUrl.replace('{NN}', String(n).padStart(2, '0'));
+  return COURSE.guideUrl
+    .replace('{NN}', String(n).padStart(2, '0'))
+    .replace('{NINE}', h.nine);
+}
+
+/* 그 홀의 공식 코스공략 그림 주소 */
+function holeImgFor(h) {
+  const N = COURSE && COURSE.nines[h.nine];
+  if (N && Array.isArray(N.img)) return N.img[h.no - 1] || null;
+  if (COURSE && COURSE.holeImg)
+    return COURSE.holeImg.replace('{N}', h.nine).replace('{HH}', String(h.no).padStart(2, '0'));
+  return null;
 }
 
 function syncGuide() {
@@ -591,9 +602,11 @@ function syncGuide() {
   if (!w || !a || !im) return;
   const h = curHole();
   const u = guideFor(h);
-  const pic = COURSE && COURSE.holeImg
-    ? COURSE.holeImg.replace('{N}', h.nine).replace('{HH}', String(h.no).padStart(2, '0'))
-    : null;
+  const pic = holeImgFor(h);
+  const N = COURSE.nines[h.nine];
+  const tipEl = $('guideTip');
+  const tip = N && Array.isArray(N.tip) ? N.tip[h.no - 1] : null;
+  if (tipEl) { tipEl.textContent = tip || ''; tipEl.style.display = tip ? 'block' : 'none'; }
   if (!u && !pic) { w.style.display = 'none'; return; }
   w.style.display = 'block';
   if (pic) { box.style.display = 'block'; if (im.src !== pic) { im.src = pic; box.scrollTop = 0; } }

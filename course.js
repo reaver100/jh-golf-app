@@ -170,3 +170,88 @@ COURSES.route52 = {
   cups: { a: [{ lat: 37.35244, lng: 127.72552 },null,null,null,null,null,null,null,null],
           b: [{ lat: 37.34978, lng: 127.72509 },null,null,null,null,null,null,null,null] }
 };
+
+
+COURSES.monarch = {
+  id: 'monarch',
+  name: '모나크CC',
+  where: '충북 음성군 금왕읍 대금로1851번길 3-14',
+  aliases: ['모나크', '모나크CC', '모나크컨트리클럽', 'MONARCH', '음성'],
+  holes: 18,
+  center: { lat: 37.00746, lng: 127.62819 },
+  guideUrl: 'https://monarchcc.co.kr/course-strategy-{NINE}',
+  guideName: '모나크CC 공식 홈페이지',
+  /* 거리 단위: 미터. 공식 홈페이지 코스 제원 그대로. */
+  nines: {
+    mountain: { name: '마운틴',
+      par:   [  4,   4,   3,   4,   5,   4,   3,   5,   4],
+      black: [387, 379, 184, 356, 514, 400, 174, 516, 366],
+      blue:  [371, 361, 166, 356, 490, 376, 156, 494, 352],
+      white: [352, 333, 148, 322, 464, 350, 142, 464, 332],
+      gold:  [322, 302, 130, 294, 447, 328, 124, 436, 302],
+      red:   [291, 281, 118, 274, 432, 300, 110, 410, 280],
+      img: [
+        'https://monarchcc.co.kr/img/m1.cdecd124.png',
+        'https://monarchcc.co.kr/img/m2.6acd2270.png',
+        'https://monarchcc.co.kr/img/m3.446e4acf.png',
+        'https://monarchcc.co.kr/img/m4.595b9073.png',
+        'https://monarchcc.co.kr/img/m5.e3b1d8f6.png',
+        'https://monarchcc.co.kr/img/m6.30883a6d.png',
+        'https://monarchcc.co.kr/img/m7.28428a8b.png',
+        'https://monarchcc.co.kr/img/m8.b0f896b3.png',
+        'https://monarchcc.co.kr/img/m9.010f5ab8.png'
+      ],
+      tip: [
+        '352미터 P4 홀입니다. 좌, 우 OB입니다. 그린 중앙 보시면 좋습니다.',
+        '333미터 좌 도그렉 P4홀입니다. 좌, 우 OB입니다. 실개천 우측 끝 녹색 배수로 보시면 좋습니다.',
+        '148미터 P3홀입니다. 좌측 OB, 우측 해저드입니다.',
+        '322미터 P4홀입니다. 좌측 OB, 우측 해저드입니다. 좌측 벙커와 우측 카트도로 사이 보시면 좋습니다.',
+        '464미터 P5홀입니다. 좌, 우 해저드입니다. 멀리 있는 벙커 우측 끝 보시면 좋습니다.',
+        '350미터 P4홀입니다. 좌, 우 해저드입니다. 그린 중앙 보시면 좋습니다.',
+        '142미터 P3홀입니다. 좌, 우 해저드입니다.',
+        '464미터 P5홀입니다. 좌측 OB, 우측 해저드입니다. 그라스 벙커 우측 끝 보시면 좋습니다.',
+        '332미터 P4홀입니다. 좌측 해저드, 우측 OB입니다. 그린 좌측 끝 보시면 좋습니다.'
+      ] },
+    grand: { name: '그랜드',
+      par:   [  4,   3,   4,   4,   5,   3,   4,   5,   4],
+      black: [362, 193, 390, 363, 512, 182, 350, 500, 354],
+      blue:  [344, 168, 390, 342, 482, 155, 350, 477, 340],
+      white: [322, 154, 367, 317, 461, 138, 326, 457, 317],
+      gold:  [300, 134, 341, 287, 441, 117, 296, 428, 295],
+      red:   [266, 116, 317, 257, 423, 102, 275, 402, 266],
+      img: [
+        'https://monarchcc.co.kr/img/g1.0f32b061.png',
+        'https://monarchcc.co.kr/img/g2.66a9c801.png',
+        'https://monarchcc.co.kr/img/g3.0ccc8368.png',
+        'https://monarchcc.co.kr/img/g4.cab7812f.png',
+        'https://monarchcc.co.kr/img/g5.51e82777.png',
+        'https://monarchcc.co.kr/img/g6.29525c5c.png',
+        'https://monarchcc.co.kr/img/g7.21652c50.png',
+        'https://monarchcc.co.kr/img/g8.2e693c3d.png',
+        'https://monarchcc.co.kr/img/g9.103f3cac.png'
+      ],
+      tip: [
+        '322미터 우 도그렉 P4홀입니다. 좌측 OB, 우측 해저드입니다. 벙커 우측 끝 보시면 좋습니다.',
+        '154미터 P3홀입니다. 좌, 우 해저드입니다.',
+        '367미터 P4홀입니다. 좌측 OB, 우측 해저드입니다. 그린 우측 카트도로 보시면 좋습니다.',
+        '317미터 P4홀입니다. 좌, 우 해저드입니다. 우측 벙커 좌측 끝 보시면 좋습니다.',
+        '461미터 우 도그렉 P5홀입니다. 좌, 우 해저드입니다. 벙커 중앙 보시면 좋습니다.',
+        '138미터 P3홀입니다. 좌, 우 해저드입니다.',
+        '326미터 P4홀입니다. 좌측 해저드, 우측 OB입니다. 그린 우측 끝 보시면 좋습니다.',
+        '457미터 우 도그렉 P5홀입니다. 좌측 해저드, 우측 OB입니다. 직선 법면과 우측 벙커 사이 보시면 좋습니다.',
+        '317미터 P4홀입니다. 좌측 해저드, 우측 OB입니다. 그린 좌측 끝 보시면 좋습니다.'
+      ] }
+  },
+  tees: [
+    { id: 'white', name: '화이트' },
+    { id: 'gold',  name: '옐로우' },
+    { id: 'blue',  name: '블루' },
+    { id: 'black', name: '블랙' },
+    { id: 'red',   name: '레드' }
+  ],
+  turns: {},
+  teeW: { mountain: [null,null,null,null,null,null,null,null,null],
+          grand:    [null,null,null,null,null,null,null,null,null] },
+  cups: { mountain: [null,null,null,null,null,null,null,null,null],
+          grand:    [null,null,null,null,null,null,null,null,null] }
+};
