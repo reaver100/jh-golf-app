@@ -7,10 +7,10 @@
 <meta name="theme-color" content="#0b6b3a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="골프GPS">
-<link rel="manifest" href="manifest.webmanifest?v=60">
+<link rel="manifest" href="manifest.webmanifest?v=61">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=60">
+<link rel="stylesheet" href="style.css?v=61">
 </head>
 <body>
 
@@ -137,9 +137,13 @@
 
   <div id="teeWarn" class="teewarn" hidden></div>
   <button id="pickBtn" class="ghost fixgreen" hidden>🎯 그린 위치 고치기</button>
-    <div id="guideWrap" class="block" style="display:none;padding:12px 14px">
-    <a id="guideLink" class="ghost" target="_blank" rel="noopener"
-       style="display:block;text-align:center;text-decoration:none">★ 공식 코스공략 보기</a>
+    <div id="guideWrap" class="block" style="display:none">
+    <div class="lb">공식 코스공략</div>
+    <div id="guideBox" style="max-height:60vh;overflow:auto;border-radius:12px;background:#07120c;margin-top:8px">
+      <img id="guideImg" alt="공식 코스공략" style="width:100%;display:block">
+    </div>
+    <a id="guideLink" target="_blank" rel="noopener" class="desc"
+       style="display:block;margin-top:10px;text-align:center">공식 홈페이지에서 보기</a>
   </div>
   <div class="maptip">지도를 누르면 그 지점까지 거리가 나옵니다.</div>
   <div id="poiDist" class="poidist"></div>
@@ -291,7 +295,7 @@
 </section>
 
 <div id="toast" hidden></div>
-<script src="course.js?v=60"></script>
-<script src="app.js?v=60"></script>
+<script src="course.js?v=61"></script>
+<script src="app.js?v=61"></script>
 </body>
 </html>

@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-12-01 17:35';
+const BUILD = '2026-12-02 10:40';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -587,10 +587,20 @@ function guideFor(h) {
 }
 
 function syncGuide() {
-  const w = $('guideWrap'), a = $('guideLink');
-  if (!w || !a) return;
-  const u = guideFor(curHole());
-  if (u) { a.href = u; w.style.display = 'block'; } else { w.style.display = 'none'; }
+  const w = $('guideWrap'), a = $('guideLink'), im = $('guideImg'), box = $('guideBox');
+  if (!w || !a || !im) return;
+  const h = curHole();
+  const u = guideFor(h);
+  const pic = COURSE && COURSE.holeImg
+    ? COURSE.holeImg.replace('{N}', h.nine).replace('{HH}', String(h.no).padStart(2, '0'))
+    : null;
+  if (!u && !pic) { w.style.display = 'none'; return; }
+  w.style.display = 'block';
+  if (pic) { box.style.display = 'block'; if (im.src !== pic) { im.src = pic; box.scrollTop = 0; } }
+  else box.style.display = 'none';
+  a.href = u || '#';
+  a.textContent = (COURSE.guideName || '공식 홈페이지') + '에서 보기';
+  a.style.display = u ? 'block' : 'none';
 }
 
 function drawMap() {

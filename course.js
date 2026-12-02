@@ -111,6 +111,10 @@ COURSES.route52 = {
   center: { lat: 37.34776, lng: 127.72438 },
   /* 공식 홈페이지 코스공략 - {NN}에 홀 번호(01~18)가 들어간다 */
   guideUrl: 'https://www.route52cc.com/mobile/course/course{NN}.asp',
+  /* 홀별 공식 코스공략 그림. 루트52 서버에서 바로 불러온다(복사해 오지 않는다).
+     {N}=코스(a/b), {HH}=그 코스 안에서의 홀 번호 01~09 */
+  holeImg: 'https://www.route52cc.com/mobile/images/course_new/{N}{HH}.jpg',
+  guideName: '루트52CC 공식 홈페이지',
   tees: [
     { id: 'white', name: '화이트' },
     { id: 'gold',  name: '옐로우' },
