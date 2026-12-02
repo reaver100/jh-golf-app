@@ -250,8 +250,36 @@ COURSES.monarch = {
     { id: 'red',   name: '레드' }
   ],
   turns: {},
-  teeW: { mountain: [null,null,null,null,null,null,null,null,null],
-          grand:    [null,null,null,null,null,null,null,null,null] },
-  cups: { mountain: [null,null,null,null,null,null,null,null,null],
-          grand:    [null,null,null,null,null,null,null,null,null] }
+  teeW: {
+    mountain: [
+      { lat: 37.00307, lng: 127.62661 }, { lat: 37.00652, lng: 127.62625 },
+      { lat: 37.00887, lng: 127.62240 }, { lat: 37.00749, lng: 127.62330 },
+      { lat: 37.00383, lng: 127.62245 }, { lat: 37.00723, lng: 127.62468 },
+      { lat: 37.00362, lng: 127.62431 }, { lat: 37.00247, lng: 127.62483 },
+      { lat: 37.00545, lng: 127.62576 }
+    ],
+    grand: [
+      { lat: 37.00364, lng: 127.62856 }, { lat: 37.00664, lng: 127.62944 },
+      { lat: 37.00627, lng: 127.62793 }, { lat: 37.00970, lng: 127.62658 },
+      { lat: 37.00744, lng: 127.63139 }, { lat: 37.01058, lng: 127.62701 },
+      { lat: 37.00979, lng: 127.62630 }, { lat: 37.00915, lng: 127.62198 },
+      { lat: 37.00637, lng: 127.62678 }
+    ]
+  },
+  cups: {
+    mountain: [
+      { lat: 37.00622, lng: 127.62626 }, { lat: 37.00846, lng: 127.62340 },
+      { lat: 37.00759, lng: 127.62284 }, { lat: 37.00478, lng: 127.62204 },
+      { lat: 37.00778, lng: 127.62412 }, { lat: 37.00415, lng: 127.62387 },
+      { lat: 37.00235, lng: 127.62416 }, { lat: 37.00662, lng: 127.62527 },
+      { lat: 37.00247, lng: 127.62558 }
+    ],
+    grand: [
+      { lat: 37.00653, lng: 127.62856 }, { lat: 37.00750, lng: 127.62809 },
+      { lat: 37.00922, lng: 127.62609 }, { lat: 37.00782, lng: 127.62926 },
+      { lat: 37.01038, lng: 127.62773 }, { lat: 37.01018, lng: 127.62554 },
+      { lat: 37.00934, lng: 127.62268 }, { lat: 37.00726, lng: 127.62654 },
+      { lat: 37.00356, lng: 127.62735 }
+    ]
+  }
 };
