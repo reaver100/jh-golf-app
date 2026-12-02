@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-12-02 12:55';
+const BUILD = '2026-12-02 13:45';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -499,7 +499,7 @@ function toXY(c, p) {
 /* ---------- 위성 지도 (브이월드 / 국토교통부) ---------- */
 const VWORLD_KEY = 'D46B136E-92F7-4752-BB06-0692A1C86BC1';
 const SAT = { cache: new Map(), timer: null, hadTile: false };
-const satOn = () => DB.cfg.sat !== false;
+const satOn = () => true;      // 위성 고정. 그림 보기는 없앴다
 
 function satRedraw() {
   clearTimeout(SAT.timer);
@@ -637,7 +637,7 @@ function drawBareSat(cv, p, hint) {
   const on = drawSat(g, W, H, c, 0, 0, 0, sc);     // 북쪽이 위
   MAPV = on ? { base: c, ang: 0, cx: 0, cy: 0, sc, W, H } : null;
   hint.hidden = on;
-  if (!on) { hint.textContent = satOn() ? '위성 사진 불러오는 중…' : '그린 위치를 등록하면 홀 그림이 나옵니다'; return; }
+  if (!on) { hint.textContent = '위성 사진 불러오는 중…'; return; }
   const P = v => ({ x: W / 2 + v.x * sc, y: H / 2 - v.y * sc });
   if (TAP) {                                       // 눌러놓은 지점과 나까지의 거리
     const q = P(toXY(c, TAP));
@@ -878,9 +878,11 @@ function drawMap() {
   }
   // 드라이버 낙하 지점 (티에서 설정 거리만큼)
   const drv = +DB.cfg.drive || 0;
+  let drvShown = false;
   if (pathV && drv > 20) {
     const tot = totPath;
     if (drv < tot - 15) {
+      drvShown = true;
       const q = P(atD(tot - drv));
       g.strokeStyle = '#ffd34d'; g.lineWidth = 2.5; g.setLineDash([4, 4]);
       g.beginPath(); g.arc(q.x, q.y, 13, 0, 7); g.stroke(); g.setLineDash([]);
@@ -894,6 +896,18 @@ function drawMap() {
       g.beginPath(); g.roundRect(bx - w / 2, q.y + 16, w, 20, 10); g.fill(); g.stroke();
       g.fillStyle = '#ffe9a3'; g.fillText(txt, bx, q.y + 30);
     }
+  }
+  // 파3처럼 드라이버 표시가 없는 홀은 홀 거리를 적어 둔다
+  if (pathV && !drvShown) {
+    const info2 = holeInfo(h);
+    const q = P(atD(totPath / 2));
+    const txt = `파${info2.par} · ${info2.m}${uName()}`;
+    g.font = '800 12px system-ui'; g.textAlign = 'center';
+    const w = g.measureText(txt).width + 16;
+    const bx = Math.max(w / 2 + 6, Math.min(W - w / 2 - 6, q.x));
+    g.fillStyle = 'rgba(8,35,20,.82)'; g.strokeStyle = '#8fe0b0'; g.lineWidth = 1.2;
+    g.beginPath(); g.roundRect(bx - w / 2, q.y - 11, w, 22, 11); g.fill(); g.stroke();
+    g.fillStyle = '#d8f5e4'; g.fillText(txt, bx, q.y + 4);
   }
 
   // 손으로 누른 지점까지 직선거리 (내가 이 홀 근처에 있을 때만)
@@ -933,11 +947,7 @@ function tapOnMap(ev) {
   if (TAP && !lastPos) toast('내 위치를 아직 못 잡아 거리를 낼 수 없습니다');
 }
 
-function syncSatBtn() {
-  const b = $('satBtn'); if (!b) return;
-  b.textContent = satOn() ? '☉ 위성' : '▦ 그림';
-  b.classList.toggle('off', !satOn());
-}
+function syncSatBtn() { }      // 위성 고정이라 버튼이 없다
 
 function clearCanvas(cv) {
   const g = cv.getContext('2d');
@@ -1132,11 +1142,6 @@ $('poiList').onclick = e => {
   if (DB.pts[key] && DB.pts[key].pois) { DB.pts[key].pois.splice(+b.dataset.del, 1); save(); drawMark(); }
 };
 
-$('satBtn').onclick = () => {
-  DB.cfg.sat = !satOn(); save();
-  syncSatBtn(); drawMap();
-  toast(satOn() ? '위성 사진으로 봅니다' : '그림으로 봅니다');
-};
 syncSatBtn();
 
 /* ---------- 지도에서 찍기 ---------- */
