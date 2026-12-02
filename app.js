@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-12-02 13:45';
+const BUILD = '2026-12-02 13:55';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -531,30 +531,32 @@ function drawSat(g, W, H, base, ang, cx, cy, sc) {
   if (!satOn() || !VWORLD_KEY) return false;
   const rad = Math.PI / 180, cosL = Math.cos(base.lat * rad);
   const dpr = window.devicePixelRatio || 1;
-  let z = Math.round(Math.log2(sc * dpr * 156543.033928 * cosL));
-  z = Math.max(12, Math.min(19, z));
-  const resInv = (1 << z) * 256 / (2 * Math.PI * 6378137 * cosL);   // 머케이터 픽셀/미터
-  const world = 256 * (1 << z);
-  const m0 = {
-    x: (base.lng + 180) / 360 * world,
-    y: (1 - Math.asinh(Math.tan(base.lat * rad)) / Math.PI) / 2 * world
-  };
-  const k = sc / resInv;
   const cs = Math.cos(ang), sn = Math.sin(ang);
   const e = W / 2 - cx * sc, f = H / 2 + cy * sc;
-  const A = k * cs, B = -k * sn, C = k * sn, D = k * cs;
 
-  // 화면 네 귀퉁이를 머케이터 픽셀로 되돌려 필요한 타일 범위를 구한다
-  let mnx = Infinity, mxx = -Infinity, mny = Infinity, mxy = -Infinity;
-  [[0, 0], [W, 0], [0, H], [W, H]].forEach(([X, Y]) => {
-    const px = X - e, py = Y - f;
-    const dx = (px * cs - py * sn) / k, dy = (px * sn + py * cs) / k;
-    mnx = Math.min(mnx, m0.x + dx); mxx = Math.max(mxx, m0.x + dx);
-    mny = Math.min(mny, m0.y + dy); mxy = Math.max(mxy, m0.y + dy);
-  });
-  const t0x = Math.floor(mnx / 256), t1x = Math.floor(mxx / 256);
-  const t0y = Math.floor(mny / 256), t1y = Math.floor(mxy / 256);
-  if ((t1x - t0x + 1) * (t1y - t0y + 1) > 64) return false;        // 과한 요청 방지
+  /* 타일이 64장을 넘으면 한 단계씩 넓게(축척을 낮춰) 물러선다.
+     전에는 그냥 포기해서 긴 홀(밸리 7·9번 같은)이 그림으로 떨어졌다. */
+  let z = Math.max(12, Math.min(19, Math.round(Math.log2(sc * dpr * 156543.033928 * cosL))));
+  let m0, k, t0x, t1x, t0y, t1y;
+  for (;; z--) {
+    const resInv = (1 << z) * 256 / (2 * Math.PI * 6378137 * cosL); // 머케이터 픽셀/미터
+    const world = 256 * (1 << z);
+    m0 = { x: (base.lng + 180) / 360 * world,
+           y: (1 - Math.asinh(Math.tan(base.lat * rad)) / Math.PI) / 2 * world };
+    k = sc / resInv;
+    let mnx = Infinity, mxx = -Infinity, mny = Infinity, mxy = -Infinity;
+    [[0, 0], [W, 0], [0, H], [W, H]].forEach(([X, Y]) => {
+      const px = X - e, py = Y - f;
+      const dx = (px * cs - py * sn) / k, dy = (px * sn + py * cs) / k;
+      mnx = Math.min(mnx, m0.x + dx); mxx = Math.max(mxx, m0.x + dx);
+      mny = Math.min(mny, m0.y + dy); mxy = Math.max(mxy, m0.y + dy);
+    });
+    t0x = Math.floor(mnx / 256); t1x = Math.floor(mxx / 256);
+    t0y = Math.floor(mny / 256); t1y = Math.floor(mxy / 256);
+    if ((t1x - t0x + 1) * (t1y - t0y + 1) <= 64) break;
+    if (z <= 12) return false;
+  }
+  const A = k * cs, B = -k * sn, C = k * sn, D = k * cs;
 
   let drew = false;
   g.save();
