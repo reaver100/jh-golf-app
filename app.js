@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-12-02 22:55';
+const BUILD = '2026-12-02 23:00';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -448,17 +448,17 @@ function markTeeHere() {
 function checkTee() {
   const h = curHole(), p = pointsOf(h), info = holeInfo(h);
   const warn = $('teeWarn');
-  if (!p.tee || !p.gc || !info.m) { warn.hidden = true; $('pickBtn').hidden = true; return; }
+  if ($('pickBtn')) $('pickBtn').hidden = !p.gc;   // 그린만 있으면 늘 보인다
+  if (!p.tee || !p.gc || !info.m) { warn.hidden = true; return; }
   const d = Math.round(distM(p.tee, p.gc));
   const gap = d - info.m;
-  const fix = $('pickBtn');
   if (Math.abs(gap) > 45) {
-    warn.hidden = false; if (fix) fix.hidden = false;
+    warn.hidden = false;
     warn.innerHTML = `티→그린이 <b>${d}m</b>인데 스코어카드는 <b>${info.m}m</b>입니다. ` +
       `그린 위치가 다를 수 있으니 <b>그린 위치 고치기</b>로 확인해 주세요.`;
     toast('그린 위치를 확인해 주세요');
   } else {
-    warn.hidden = true; if (fix) fix.hidden = true;
+    warn.hidden = true;
     toast(`오늘 티 저장됨 — 그린까지 ${d}m (스코어카드 ${info.m}m)`);
   }
 }
@@ -1507,24 +1507,6 @@ $('expBtn').onclick = () => {
   box.focus(); box.select();
 };
 
-/* ---------- 백업 ---------- */
-$('expBtn').onclick = async () => {
-  const txt = JSON.stringify(DB);
-  $('ioBox').hidden = false; $('ioBox').value = txt;
-  try { await navigator.clipboard.writeText(txt); $('ioNote').textContent = '복사했습니다. 메모장이나 카톡에 붙여넣어 보관하세요.'; }
-  catch (e) { $('ioNote').textContent = '아래 글상자를 길게 눌러 복사하세요.'; }
-};
-$('impBtn').onclick = () => {
-  const box = $('ioBox');
-  if (box.hidden) { box.hidden = false; box.value = ''; $('ioNote').textContent = '백업한 내용을 붙여넣고 가져오기를 다시 누르세요.'; return; }
-  try {
-    const v = JSON.parse(box.value);
-    if (!v || typeof v !== 'object') throw 0;
-    DB = Object.assign({}, DEF, v, { cfg: Object.assign({}, DEF.cfg, v.cfg) });
-    save(); drawHome();
-    $('ioNote').textContent = '가져왔습니다.';
-  } catch (e) { $('ioNote').textContent = '내용을 읽지 못했습니다. 백업 글자를 그대로 붙여넣었는지 확인해 주세요.'; }
-};
 
 /* ---------- 시작 ---------- */
 drawCourses();
