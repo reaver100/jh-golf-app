@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-12-03 17:35';
+const BUILD = '2026-12-03 17:50';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -510,7 +510,8 @@ function toXY(c, p) {
 /* ---------- 위성 지도 (브이월드 / 국토교통부) ---------- */
 const VWORLD_KEY = 'D46B136E-92F7-4752-BB06-0692A1C86BC1';
 const SAT = { cache: new Map(), fail: new Map(), timer: null, hadTile: false };
-const satOn = () => true;      // 위성 고정. 그림 보기는 없앴다
+/* 위성 / 공식 홀 그림 전환. 기본은 위성. */
+const satOn = () => DB.cfg.sat !== false;
 
 function satRedraw() {
   clearTimeout(SAT.timer);
@@ -998,7 +999,18 @@ function tapOnMap(ev) {
   if (TAP && !lastPos) toast('내 위치를 아직 못 잡아 거리를 낼 수 없습니다');
 }
 
-function syncSatBtn() { }      // 위성 고정이라 버튼이 없다
+/* 위성 ↔ 공식 홀 그림 전환 버튼. 그 홀에 공식 그림이 있을 때만 보인다. */
+function syncSatBtn() {
+  const b = $('satBtn'), cv = $('holeMap'), pic = $('holePic');
+  if (!b || !cv || !pic) return;
+  const url = holeImgFor(curHole());
+  b.hidden = !url;
+  const showPic = !!url && !satOn();
+  cv.style.display = showPic ? 'none' : '';
+  pic.style.display = showPic ? 'block' : 'none';
+  if (showPic && pic.src !== url) pic.src = url;
+  b.textContent = showPic ? '🛰️ 위성지도로 보기' : '🖼️ 공식 홀 그림으로 보기';
+}
 
 function clearCanvas(cv) {
   const g = cv.getContext('2d');
@@ -1445,6 +1457,10 @@ function pkInit() {
     if (R) { show('play'); drawHole(); } else { show('home'); drawHome(); }
   };
     $('pickBtn').onclick = () => pkOpen(curHole());
+    if ($('satBtn')) $('satBtn').onclick = () => {
+      DB.cfg.sat = !satOn(); save();
+      syncSatBtn(); drawMap();
+    };
 
   // 끌기 / 두 손가락 확대
   const cv = $('pkCanvas');

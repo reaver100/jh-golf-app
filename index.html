@@ -7,10 +7,10 @@
 <meta name="theme-color" content="#0b6b3a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="골프GPS">
-<link rel="manifest" href="manifest.webmanifest?v=95">
+<link rel="manifest" href="manifest.webmanifest?v=96">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=95">
+<link rel="stylesheet" href="style.css?v=96">
 </head>
 <body>
 
@@ -123,8 +123,10 @@
 
   <div class="mapbox">
     <canvas id="holeMap"></canvas>
+    <img id="holePic" alt="공식 홀 그림" style="width:100%;display:none;border-radius:12px">
     <div id="mapHint" class="maphint">그린 위치를 등록하면 홀 그림이 나옵니다</div>
   </div>
+  <button id="satBtn" class="ghost" hidden>🖼️ 공식 홀 그림으로 보기</button>
 
   <div id="teeWarn" class="teewarn" hidden></div>
   <button id="pickBtn" class="ghost fixgreen" hidden>🎯 지도에서 찍기 · 고치기</button>
@@ -287,7 +289,7 @@
 </section>
 
 <div id="toast" hidden></div>
-<script src="course.js?v=95"></script>
-<script src="app.js?v=95"></script>
+<script src="course.js?v=96"></script>
+<script src="app.js?v=96"></script>
 </body>
 </html>

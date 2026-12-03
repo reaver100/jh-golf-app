@@ -461,6 +461,7 @@ COURSES.theban = {
   holes: 18,
   center: { lat: 37.20930, lng: 127.49227 },
   guideUrl: 'https://www.theban.co.kr/course/course_strategy',
+  holeImg: 'https://www.theban.co.kr/images/holemap{HH}.jpg',
   guideName: '더반 공식 홈페이지',
   nines: {
     left: { name: 'LEFT',
