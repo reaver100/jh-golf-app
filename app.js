@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-12-03 14:05';
+const BUILD = '2026-12-03 14:40';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -543,6 +543,18 @@ function satTile(z, x, y) {
   return null;
 }
 
+/* 이 타일이 받아졌는지 / 받는 중인지 / 네 번 다 실패했는지.
+   다 실패했으면 한 단계 낮은 배율로 내려가야 그림으로 안 떨어진다. */
+function satState(z, x, y) {
+  const n = 1 << z;
+  if (x < 0 || y < 0 || x >= n || y >= n) return 'dead';
+  const url = 'https://api.vworld.kr/req/wmts/1.0.0/' + VWORLD_KEY + '/Satellite/' + z + '/' + y + '/' + x + '.jpeg';
+  const im = SAT.cache.get(url);
+  if (im && im.ready) return 'ready';
+  if ((SAT.fail.get(url) || 0) > 4) return 'dead';
+  return 'wait';
+}
+
 /* 캔버스의 회전·축척에 맞춰 위성 타일을 깔아준다. 그린 방향이 위로 돌아간 상태 그대로. */
 function drawSat(g, W, H, base, ang, cx, cy, sc) {
   if (!satOn() || !VWORLD_KEY) return false;
@@ -552,10 +564,11 @@ function drawSat(g, W, H, base, ang, cx, cy, sc) {
   const e = W / 2 - cx * sc, f = H / 2 + cy * sc;
 
   /* 타일이 64장을 넘으면 한 단계씩 넓게(축척을 낮춰) 물러선다.
-     전에는 그냥 포기해서 긴 홀(밸리 7·9번 같은)이 그림으로 떨어졌다. */
-  let z = Math.max(12, Math.min(19, Math.round(Math.log2(sc * dpr * 156543.033928 * cosL))));
-  let m0, k, t0x, t1x, t0y, t1y;
-  for (;; z--) {
+     전에는 그냥 포기해서 긴 홀(밸리 7·9번 같은)이 그림으로 떨어졌다.
+     타일이 전부 실패한 배율에서도 한 단계 내려간다. 흐릿한 위성이 그림보다 낫다. */
+  const z0 = Math.max(12, Math.min(19, Math.round(Math.log2(sc * dpr * 156543.033928 * cosL))));
+  let m0, k, t0x, t1x, t0y, t1y, drew = false, z = z0;
+  for (; z >= 12; z--) {
     const resInv = (1 << z) * 256 / (2 * Math.PI * 6378137 * cosL); // 머케이터 픽셀/미터
     const world = 256 * (1 << z);
     m0 = { x: (base.lng + 180) / 360 * world,
@@ -570,12 +583,21 @@ function drawSat(g, W, H, base, ang, cx, cy, sc) {
     });
     t0x = Math.floor(mnx / 256); t1x = Math.floor(mxx / 256);
     t0y = Math.floor(mny / 256); t1y = Math.floor(mxy / 256);
-    if ((t1x - t0x + 1) * (t1y - t0y + 1) <= 64) break;
-    if (z <= 12) return false;
+    if ((t1x - t0x + 1) * (t1y - t0y + 1) > 64) continue;        // 너무 넓다 — 한 단계 물러선다
+
+    /* 아직 받는 중인 타일이 하나라도 있으면 기다린다(다 받으면 satRedraw가 다시 그린다).
+       하나도 없고 전부 죽었으면 이 배율은 포기하고 내려간다. */
+    let ready = 0, waiting = 0;
+    for (let ty = t0y; ty <= t1y; ty++) for (let tx = t0x; tx <= t1x; tx++) {
+      const s = satState(z, tx, ty);
+      if (s === 'ready') ready++; else if (s === 'wait') waiting++;
+    }
+    if (!ready && !waiting) continue;                            // 전멸 — 한 단계 낮춰 다시
+    break;                      // 받아졌거나 받는 중. 받는 중이면 satRedraw가 곧 다시 그린다
   }
+  if (z < 12) { SAT.hadTile = false; return false; }
   const A = k * cs, B = -k * sn, C = k * sn, D = k * cs;
 
-  let drew = false;
   g.save();
   g.beginPath(); g.rect(0, 0, W, H); g.clip();
   g.transform(A, B, C, D, e, f);
