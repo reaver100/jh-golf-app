@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-12-03 17:50';
+const BUILD = '2026-12-04 00:50';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -1003,7 +1003,9 @@ function tapOnMap(ev) {
 function syncSatBtn() {
   const b = $('satBtn'), cv = $('holeMap'), pic = $('holePic');
   if (!b || !cv || !pic) return;
-  const url = holeImgFor(curHole());
+  if (!COURSE) { b.hidden = true; return; }   // 골프장 고르기 전엔 홀이 없다
+  let url = null;
+  try { url = holeImgFor(curHole()); } catch (e) { url = null; }
   b.hidden = !url;
   const showPic = !!url && !satOn();
   cv.style.display = showPic ? 'none' : '';
