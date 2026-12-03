@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-12-02 23:00';
+const BUILD = '2026-12-03 09:40';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -295,11 +295,22 @@ function holeInfo(h) {
   return { nineName: n.name, par: n.par[h.no - 1], m };
 }
 
+/* 공식 야디지북의 IP 거리. 화이트 티일 때만 쓴다(그 티 기준 숫자라서). */
+function ipText(h) {
+  try {
+    if (DB.cfg.tee !== 'white') return '';
+    const v = COURSE && COURSE.ip && COURSE.ip[holeKey(h)];
+    if (!v || !v.length) return '';
+    const a = v[0];                       // 티샷 목표가 되는 첫 IP만 적는다
+    return ` · IP ${a[0]}${uName()} (남은 ${a[1]}${uName()})`;
+  } catch (e) { return ''; }
+}
+
 function drawHole() {
   const h = curHole(), info = holeInfo(h);
   const teeName = (COURSE.tees.find(t => t.id === DB.cfg.tee) || {}).name || '';
   $('holeName').textContent = `${info.nineName} ${h.no}번 (${R.i + 1}/18)`;
-  $('holeSub').textContent = `파 ${info.par} · ${teeName} ${info.m}${uName()}`;
+  $('holeSub').textContent = `파 ${info.par} · ${teeName} ${info.m}${uName()}` + ipText(h);
   shotFrom = null; TAP = null; $('shotOut').textContent = '';
   $('shotBtn').textContent = '📏 샷 거리 측정';
   const need = !pointsOf(h).gc;
