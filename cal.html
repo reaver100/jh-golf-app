@@ -5,11 +5,10 @@
 <title>보정 시트</title>
 <style>
   body { margin:0; background:#fff; font:13px system-ui; }
-  #wrap { display:flex; gap:6px; align-items:flex-start; }
-  .cell { flex:1 1 0; min-width:0; }
-  .lab { font-weight:700; padding:2px 4px; background:#123; color:#fff; }
-  .box { position:relative; }
-  .box img { width:100%; display:block; }
+  #wrap { display:flex; gap:4px; align-items:flex-start; }
+  .lab { font-weight:700; padding:1px 4px; background:#123; color:#fff; font-size:12px; }
+  .box { position:relative; display:inline-block; }
+  .box img { height:calc(100vh - 20px); width:auto; display:block; }
   .box svg { position:absolute; inset:0; width:100%; height:100%; }
 </style></head><body>
 <div id="wrap"></div>
@@ -19,7 +18,7 @@
   const q = new URLSearchParams(location.search);
   const cid = q.get('c') || 'route52';
   const page = parseInt(q.get('p') || '0', 10);
-  const per = parseInt(q.get('n') || '2', 10);
+  const per = parseInt(q.get('n') || '3', 10);
   const C = COURSES[cid];
   const list = [];
   for (const nine of Object.keys(C.nines)) {
@@ -47,7 +46,7 @@
   };
   const part = list.slice(page * per, page * per + per);
   document.getElementById('wrap').innerHTML = part.map(h =>
-    `<div class="cell"><div class="lab">${cid} ${h.key}</div>
+    `<div><div class="lab">${cid} ${h.key}</div>
      <div class="box"><img src="${h.url}" referrerpolicy="no-referrer">${grid()}</div></div>`).join('')
     || `<div class="lab">끝 (전체 ${list.length}홀)</div>`;
   document.title = `${cid} p${page} / ${Math.ceil(list.length / per) - 1}`;
