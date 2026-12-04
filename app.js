@@ -2,12 +2,12 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-12-04 10:40';
+const BUILD = '2026-12-04 11:35';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
 /* ---------- 저장 (골프장마다 따로) ---------- */
-const DEF = { cfg: { tee: 'white', unit: 'm', nineA: '', nineB: '', mates: '', sat: true, drive: 200 },
+const DEF = { cfg: { tee: 'white', unit: 'm', nineA: '', nineB: '', mates: '', pic: true, drive: 200 },
   pts: {}, notes: {}, scores: {}, rounds: [], cal: {} };
 let COURSE = null, KEY = '', DB = JSON.parse(JSON.stringify(DEF));
 const save = () => {
@@ -511,7 +511,8 @@ function toXY(c, p) {
 const VWORLD_KEY = 'D46B136E-92F7-4752-BB06-0692A1C86BC1';
 const SAT = { cache: new Map(), fail: new Map(), timer: null, hadTile: false };
 /* 위성 / 공식 홀 그림 전환. 기본은 위성. */
-const satOn = () => DB.cfg.sat !== false;
+/* 공식 홀 그림이 기본 화면. 위성은 버튼을 누르면 나온다 */
+const satOn = () => DB.cfg.pic === false;
 
 function satRedraw() {
   clearTimeout(SAT.timer);
@@ -732,13 +733,21 @@ function picImg(url) {
   return null;
 }
 
+/* 등록된 보정값: 앱에서 찍은 것이 먼저, 없으면 course.js 에 넣어둔 값 */
+function calOf(h) {
+  const k = holeKey(h), mine = (DB.cal || {})[k];
+  if (mine) return mine;                            // 직접 찍은 것이 항상 먼저다
+  const v = COURSE && COURSE.cal && COURSE.cal[k];
+  if (v && v.length === 4) return { tx: v[0], ty: v[1], gx: v[2], gy: v[3] };
+  return null;
+}
+
 /* 그림 위 좌표 변환. box는 그림이 캔버스에 그려진 자리 */
 function picMap(h, box) {
-  const c = (DB.cal || {})[holeKey(h)];
+  const c = calOf(h);
   const p = pointsOf(h);
   if (!c || c.tx == null || c.gx == null || !p.tee || !p.gc) return null;
-  const A = { x: box.ox + c.tx * box.iw, y: box.oy + c.ty * box.ih };
-  const B = { x: box.ox + c.gx * box.iw, y: box.oy + c.gy * box.ih };
+  const A = box.F(c.tx, c.ty), B = box.F(c.gx, c.gy);
   const w = toXY(p.tee, p.gc);
   const wx = w.x, wy = -w.y;                       // 화면은 아래가 +y
   const vx = B.x - A.x, vy = B.y - A.y;
@@ -766,21 +775,30 @@ function drawPicHole(cv, h, url) {
     return;
   }
   hint.hidden = true;
-  const sc = Math.min(W / im.width, H / im.height);
-  const iw = im.width * sc, ih = im.height * sc;
+  /* 루트52처럼 그림이 야디지북 한 페이지면 홀 평면도 부분만 잘라서 보여준다 */
+  const cr = (COURSE && COURSE.imgCrop) || [0, 0, 1, 1];
+  const cw = cr[2] - cr[0], ch = cr[3] - cr[1];
+  const sx = cr[0] * im.width, sy = cr[1] * im.height;
+  const sw = cw * im.width, sh = ch * im.height;
+  const sc = Math.min(W / sw, H / sh);
+  const iw = sw * sc, ih = sh * sc;
   const ox = (W - iw) / 2, oy = (H - ih) / 2;
-  g.drawImage(im, ox, oy, iw, ih);
-  const box = { ox, oy, iw, ih, W, H };
+  g.drawImage(im, sx, sy, sw, sh, ox, oy, iw, ih);
+  const box = {
+    ox, oy, iw, ih, W, H,
+    F: (fx, fy) => ({ x: ox + (fx - cr[0]) / cw * iw, y: oy + (fy - cr[1]) / ch * ih }),
+    I: (px, py) => ({ fx: cr[0] + (px - ox) / iw * cw, fy: cr[1] + (py - oy) / ih * ch })
+  };
   const P = picMap(h, box);
   PICV = { box, P, key: holeKey(h) };
-  const c = (DB.cal || {})[holeKey(h)];
+  const c = calOf(h);
   if (!P) {                                        // 아직 안 맞춘 홀
     g.fillStyle = 'rgba(0,0,0,.62)'; g.fillRect(0, H - 54, W, 54);
     g.fillStyle = '#fff'; g.font = 'bold 15px system-ui'; g.textAlign = 'center';
     g.fillText(c && c.tx != null ? '이제 그린을 눌러주세요' : '그림에서 티를 눌러주세요', W / 2, H - 31);
     g.font = '13px system-ui'; g.fillStyle = '#cfe8d8';
     g.fillText('티 → 그린 두 곳을 찍으면 내 위치가 그림에 나옵니다', W / 2, H - 12);
-    if (c && c.tx != null) { const a = { x: ox + c.tx * iw, y: oy + c.ty * ih }; dot(g, a, '#2bd', '티'); }
+    if (c && c.tx != null) dot(g, box.F(c.tx, c.ty), '#2bd', '티');
     return;
   }
   const p = pointsOf(h);
@@ -816,12 +834,13 @@ function dot(g, q, col, lb) {
 function tapOnPic(ev) {
   if (!PICV || !PICV.box) return false;
   const h = curHole(), k = holeKey(h);
-  const c0 = (DB.cal || {})[k] || {};
+  const c0 = calOf(h) || {};
   if (c0.tx != null && c0.gx != null) return false;   // 이미 맞춰진 홀은 그냥 둔다
   const cv = $('holeMap'), r = cv.getBoundingClientRect();
   const { ox, oy, iw, ih } = PICV.box;
-  const fx = (ev.clientX - r.left - ox) / iw, fy = (ev.clientY - r.top - oy) / ih;
-  if (fx < 0 || fx > 1 || fy < 0 || fy > 1) return true;
+  const px = ev.clientX - r.left, py = ev.clientY - r.top;
+  if (px < ox || px > ox + iw || py < oy || py > oy + ih) return true;
+  const { fx, fy } = PICV.box.I(px, py);
   DB.cal = DB.cal || {};
   const c = DB.cal[k] || {};
   if (c.tx == null) { c.tx = fx; c.ty = fy; }
@@ -1584,12 +1603,12 @@ function pkInit() {
   };
     $('pickBtn').onclick = () => pkOpen(curHole());
     if ($('satBtn')) $('satBtn').onclick = () => {
-      DB.cfg.sat = !satOn(); save();
+      DB.cfg.pic = (DB.cfg.pic === false); save();
       syncSatBtn(); drawMap();
     };
     if ($('calBtn')) $('calBtn').onclick = () => {
       const k = holeKey(curHole());
-      if (DB.cal) delete DB.cal[k];
+      DB.cal = DB.cal || {}; DB.cal[k] = {};          // 비워두면 등록된 값 대신 다시 찍는다
       save(); drawMap(); toast('티부터 다시 찍어주세요');
     };
 
