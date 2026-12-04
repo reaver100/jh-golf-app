@@ -4,11 +4,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>보정 시트</title>
 <style>
-  body { margin:0; background:#fff; font:13px system-ui; }
+  html,body { margin:0; background:#fff; font:12px system-ui; overflow:hidden; }
   #wrap { display:flex; gap:4px; align-items:flex-start; }
-  .lab { font-weight:700; padding:1px 4px; background:#123; color:#fff; font-size:12px; }
-  .box { position:relative; display:inline-block; }
-  .box img { height:calc(100vh - 20px); width:auto; display:block; }
+  .lab { font-weight:700; padding:1px 4px; background:#123; color:#fff; }
+  .vp { position:relative; overflow:hidden; }
+  .box { position:absolute; }
+  .box img { width:100%; height:100%; display:block; }
   .box svg { position:absolute; inset:0; width:100%; height:100%; }
 </style></head><body>
 <div id="wrap"></div>
@@ -16,10 +17,13 @@
 <script>
 (() => {
   const q = new URLSearchParams(location.search);
+  const num = (k, d) => { const v = parseFloat(q.get(k)); return isFinite(v) ? v : d; };
   const cid = q.get('c') || 'route52';
   const page = parseInt(q.get('p') || '0', 10);
-  const per = parseInt(q.get('n') || '3', 10);
+  const per  = parseInt(q.get('n') || '2', 10);
+  const x0 = num('x0', 0), y0 = num('y0', 0), x1 = num('x1', 1), y1 = num('y1', 1);
   const C = COURSES[cid];
+
   const list = [];
   for (const nine of Object.keys(C.nines)) {
     const N = C.nines[nine];
@@ -30,25 +34,45 @@
       if (u) list.push({ key: nine + '-' + no, url: u });
     }
   }
+  document.title = `${cid} p${page} / ${Math.ceil(list.length / per) - 1} (${list.length}홀)`;
+
+  /* 격자: 0.05마다 선, 0.1마다 숫자. 좌표는 '그림 전체' 기준 비율이다 */
   const grid = () => {
-    let s = '<svg viewBox="0 0 100 100" preserveAspectRatio="none">';
+    let s = '<svg viewBox="0 0 1000 1000" preserveAspectRatio="none">';
     for (let i = 1; i < 20; i++) {
-      const v = i * 5, big = i % 2 === 0;
-      const w = big ? .55 : .22, col = big ? '#e0007a' : '#00a0ff';
-      s += `<line x1="${v}" y1="0" x2="${v}" y2="100" stroke="${col}" stroke-width="${w}" opacity=".85"/>`;
-      s += `<line x1="0" y1="${v}" x2="100" y2="${v}" stroke="${col}" stroke-width="${w}" opacity=".85"/>`;
+      const v = i * 50, big = i % 2 === 0, w = big ? 2.6 : 1.1, col = big ? '#ff0090' : '#00b0ff';
+      s += `<line x1="${v}" y1="0" x2="${v}" y2="1000" stroke="${col}" stroke-width="${w}" opacity=".8"/>`;
+      s += `<line x1="0" y1="${v}" x2="1000" y2="${v}" stroke="${col}" stroke-width="${w}" opacity=".8"/>`;
     }
     for (let i = 1; i < 10; i++) {
-      s += `<text x="${i * 10}" y="3.2" font-size="2.6" fill="#e0007a" text-anchor="middle">${i}</text>`;
-      s += `<text x=".6" y="${i * 10 + 1}" font-size="2.6" fill="#e0007a">${i}</text>`;
+      s += `<text x="${i*100}" y="16" font-size="15" fill="#ff0090" text-anchor="middle" stroke="#fff" stroke-width="3" paint-order="stroke">${i}</text>`;
+      s += `<text x="3" y="${i*100+5}" font-size="15" fill="#ff0090" stroke="#fff" stroke-width="3" paint-order="stroke">${i}</text>`;
     }
     return s + '</svg>';
   };
+
   const part = list.slice(page * per, page * per + per);
-  document.getElementById('wrap').innerHTML = part.map(h =>
-    `<div><div class="lab">${cid} ${h.key}</div>
-     <div class="box"><img src="${h.url}" referrerpolicy="no-referrer">${grid()}</div></div>`).join('')
-    || `<div class="lab">끝 (전체 ${list.length}홀)</div>`;
-  document.title = `${cid} p${page} / ${Math.ceil(list.length / per) - 1}`;
+  const wrap = document.getElementById('wrap');
+  if (!part.length) { wrap.innerHTML = `<div class="lab">끝 — 전체 ${list.length}홀</div>`; return; }
+
+  const cellW = Math.floor((window.innerWidth - 4 * (part.length + 1)) / part.length);
+  const cellH = window.innerHeight - 20;
+
+  part.forEach(h => {
+    const d = document.createElement('div');
+    d.innerHTML = `<div class="lab">${cid} ${h.key}</div><div class="vp"><div class="box">
+      <img src="${h.url}" referrerpolicy="no-referrer">${grid()}</div></div>`;
+    wrap.appendChild(d);
+    const vp = d.querySelector('.vp'), box = d.querySelector('.box'), im = d.querySelector('img');
+    const fit = () => {
+      const nw = im.naturalWidth || 1, nh = im.naturalHeight || 1;
+      const Wb = Math.min(cellW / (x1 - x0), (cellH / (y1 - y0)) * nw / nh);
+      const Hb = Wb * nh / nw;
+      box.style.width = Wb + 'px'; box.style.height = Hb + 'px';
+      box.style.left = (-x0 * Wb) + 'px'; box.style.top = (-y0 * Hb) + 'px';
+      vp.style.width = ((x1 - x0) * Wb) + 'px'; vp.style.height = ((y1 - y0) * Hb) + 'px';
+    };
+    im.complete ? fit() : im.addEventListener('load', fit);
+  });
 })();
 </script></body></html>
