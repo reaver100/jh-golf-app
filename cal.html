@@ -44,9 +44,9 @@
       s += `<line x1="${v}" y1="0" x2="${v}" y2="1000" stroke="${col}" stroke-width="${w}" opacity=".8"/>`;
       s += `<line x1="0" y1="${v}" x2="1000" y2="${v}" stroke="${col}" stroke-width="${w}" opacity=".8"/>`;
     }
-    for (let i = 1; i < 10; i++) {
-      s += `<text x="${i*100}" y="16" font-size="15" fill="#ff0090" text-anchor="middle" stroke="#fff" stroke-width="3" paint-order="stroke">${i}</text>`;
-      s += `<text x="3" y="${i*100+5}" font-size="15" fill="#ff0090" stroke="#fff" stroke-width="3" paint-order="stroke">${i}</text>`;
+    for (let a = 0; a < 10; a++) for (let b = 0; b < 10; b++) {
+      s += `<text x="${a*100+5}" y="${b*100+32}" font-size="30" fill="#c00070" opacity=".75"`
+         + ` stroke="#fff" stroke-width="5" paint-order="stroke">${a}${b}</text>`;
     }
     return s + '</svg>';
   };
