@@ -64,6 +64,19 @@
       <img src="${h.url}" referrerpolicy="no-referrer">${grid()}</div></div>`;
     wrap.appendChild(d);
     const vp = d.querySelector('.vp'), box = d.querySelector('.box'), im = d.querySelector('img');
+    /* #tx,ty,gx,gy|tx,ty,gx,gy  — 찍어본 점을 그림 위에 겹쳐 확인한다 */
+    const gs = (location.hash || '').replace('#', '').split('|');
+    const gv = (gs[part.indexOf(h)] || '').split(',').map(parseFloat);
+    if (gv.length === 4 && gv.every(v => isFinite(v))) {
+      const mk = (x, y, col) => `<circle cx="${x*1000}" cy="${y*1000}" r="9" fill="none" stroke="${col}" stroke-width="5"/>`
+        + `<line x1="${x*1000-26}" y1="${y*1000}" x2="${x*1000+26}" y2="${y*1000}" stroke="${col}" stroke-width="3.5"/>`
+        + `<line x1="${x*1000}" y1="${y*1000-26}" x2="${x*1000}" y2="${y*1000+26}" stroke="${col}" stroke-width="3.5"/>`;
+      const sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      sv.setAttribute('viewBox', '0 0 1000 1000'); sv.setAttribute('preserveAspectRatio', 'none');
+      sv.innerHTML = `<line x1="${gv[0]*1000}" y1="${gv[1]*1000}" x2="${gv[2]*1000}" y2="${gv[3]*1000}" stroke="#ffd400" stroke-width="4"/>`
+        + mk(gv[0], gv[1], '#0040ff') + mk(gv[2], gv[3], '#e00000');
+      box.appendChild(sv);
+    }
     const fit = () => {
       const nw = im.naturalWidth || 1, nh = im.naturalHeight || 1;
       const Wb = Math.min(cellW / (x1 - x0), (cellH / (y1 - y0)) * nw / nh);
