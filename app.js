@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-12-04 17:20';
+const BUILD = '2026-12-04 20:45';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -463,9 +463,9 @@ function checkTee() {
   const gap = d - info.m;
   if (Math.abs(gap) > 45) {
     warn.hidden = false;
-    warn.innerHTML = `티→그린이 <b>${d}m</b>인데 스코어카드는 <b>${info.m}m</b>입니다. ` +
-      `그린 위치가 다를 수 있으니 <b>그린 위치 고치기</b>로 확인해 주세요.`;
-    toast('그린 위치를 확인해 주세요');
+    warn.innerHTML = `저장된 티→그린이 <b>${d}m</b>인데 이 홀은 <b>${info.m}m</b>입니다. ` +
+      `티 위치가 어긋났습니다 — 티에 서서 <b>티에서 누르기</b>를 다시 눌러 주세요.`;
+    toast('저장된 티 위치가 어긋났습니다');
   } else {
     warn.hidden = true;
     toast(`오늘 티 저장됨 — 그린까지 ${d}m (스코어카드 ${info.m}m)`);
@@ -774,7 +774,12 @@ function drawPicHole(cv, h, url) {
   if (!P) { hint.hidden = false; hint.textContent = '이 홀은 공략선이 아직 없습니다'; return; }
 
   const p = pointsOf(h);
-  const me = (lastPos && onThisHole(lastPos, p)) ? lastPos : null;
+  /* 저장된 티가 엉뚱하면(집에서 눌렀다든지) 내 위치를 그림에 못 얹는다.
+     그래도 그림·공략선·드라이버 지점은 그대로 보여준다 */
+  const info = holeInfo(h);
+  const teeOk = !(p.tee && p.gc && info.m &&
+                  Math.abs(distM(p.tee, p.gc) - info.m) > Math.max(80, info.m * 0.35));
+  const me = (teeOk && lastPos && onThisHole(lastPos, p)) ? lastPos : null;
   const away = me ? distM(me, p.tee) : 0;
   const line = (me && away > 25)
     ? [P(me), P.green]                              // 티를 떠나면 지금 자리에서 그린까지 다시
