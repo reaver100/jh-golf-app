@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-12-04 11:35';
+const BUILD = '2026-12-04 12:55';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -802,22 +802,65 @@ function drawPicHole(cv, h, url) {
     return;
   }
   const p = pointsOf(h);
-  const path = [p.tee].concat(turnsOf(h)).concat([p.gc]).filter(Boolean).map(P);
+  const me = (lastPos && onThisHole(lastPos, p)) ? lastPos : null;
+  /* 티를 떠났으면 공략선을 지금 서 있는 자리에서 그린으로 다시 긋는다 */
+  const from = (me && distM(me, p.tee) > 25) ? me : null;
+  const ahead = turnsOf(h).filter(t => !from || distM(t, p.gc) < distM(from, p.gc) - 15);
+  const nodes = [from || p.tee].concat(ahead, [p.gc]).filter(Boolean);
+  const path = nodes.map(P);
   g.strokeStyle = 'rgba(255,215,0,.95)'; g.lineWidth = 4; g.lineJoin = 'round';
   g.beginPath(); path.forEach((q, i) => i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y)); g.stroke();
   dot(g, P(p.tee), '#1e90ff', '티');
   dot(g, P(p.gc), '#ff3b30', '그린');
-  if (lastPos && onThisHole(lastPos, p)) {
-    const me = P(lastPos);
-    g.beginPath(); g.arc(me.x, me.y, 9, 0, 7); g.fillStyle = 'rgba(0,200,120,.95)';
-    g.fill(); g.lineWidth = 3; g.strokeStyle = '#fff'; g.stroke();
-    const d = Math.round(distM(lastPos, p.gc));
-    g.font = 'bold 16px system-ui'; g.textAlign = 'center';
-    const t = d + uName(), tw = g.measureText(t).width;
-    g.fillStyle = 'rgba(0,0,0,.72)';
-    g.fillRect(me.x - tw / 2 - 8, me.y - 36, tw + 16, 24);
-    g.fillStyle = '#fff'; g.fillText(t, me.x, me.y - 19);
+
+  /* 드라이버 낙하 지점 — 아직 티에 있을 때만 */
+  const drv = +DB.cfg.drive || 0, tot = pathLen(nodes);
+  if (!from && drv > 20 && drv < tot - 15) {
+    const q = P(ptAlong(nodes, drv));
+    g.strokeStyle = '#ffd34d'; g.lineWidth = 2.5; g.setLineDash([4, 4]);
+    g.beginPath(); g.arc(q.x, q.y, 13, 0, 7); g.stroke(); g.setLineDash([]);
+    g.fillStyle = '#ffd34d'; g.beginPath(); g.arc(q.x, q.y, 3.5, 0, 7); g.fill();
+    const txt = `드라이버 ${drv}${uName()} · 남은 ${Math.round(toUnit(tot - drv))}${uName()}`;
+    g.font = '800 11.5px system-ui'; g.textAlign = 'center';
+    const w = g.measureText(txt).width + 14;
+    const bx = Math.max(w / 2 + 6, Math.min(W - w / 2 - 6, q.x));
+    g.fillStyle = 'rgba(60,45,5,.85)'; g.strokeStyle = '#ffd34d'; g.lineWidth = 1.2;
+    g.beginPath(); g.roundRect(bx - w / 2, q.y + 16, w, 20, 10); g.fill(); g.stroke();
+    g.fillStyle = '#ffe9a3'; g.fillText(txt, bx, q.y + 30);
   }
+
+  if (me) {
+    const q = P(me);
+    g.beginPath(); g.arc(q.x, q.y, 9, 0, 7); g.fillStyle = 'rgba(0,200,120,.95)';
+    g.fill(); g.lineWidth = 3; g.strokeStyle = '#fff'; g.stroke();
+    const t = Math.round(toUnit(distM(me, p.gc))) + uName();
+    g.font = 'bold 16px system-ui'; g.textAlign = 'center';
+    const tw = g.measureText(t).width;
+    const bx = Math.max(tw / 2 + 10, Math.min(W - tw / 2 - 10, q.x));
+    g.fillStyle = 'rgba(0,0,0,.72)';
+    g.beginPath(); g.roundRect(bx - tw / 2 - 8, q.y - 36, tw + 16, 24, 12); g.fill();
+    g.fillStyle = '#fff'; g.fillText(t, bx, q.y - 19);
+  }
+}
+
+/* 경로(위도·경도 점들)를 따라간 길이와, 출발점에서 d m 떨어진 지점 */
+function pathLen(ns) {
+  let s = 0;
+  for (let i = 0; i + 1 < ns.length; i++) s += distM(ns[i], ns[i + 1]);
+  return s;
+}
+function ptAlong(ns, d) {
+  let r = d;
+  for (let i = 0; i + 1 < ns.length; i++) {
+    const L = distM(ns[i], ns[i + 1]);
+    if (r <= L) {
+      const t = L ? r / L : 0;
+      return { lat: ns[i].lat + (ns[i + 1].lat - ns[i].lat) * t,
+               lng: ns[i].lng + (ns[i + 1].lng - ns[i].lng) * t };
+    }
+    r -= L;
+  }
+  return ns[ns.length - 1];
 }
 
 function dot(g, q, col, lb) {
