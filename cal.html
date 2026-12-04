@@ -75,6 +75,12 @@
         + `<line x1="${x-26}" y1="${y}" x2="${x+26}" y2="${y}" stroke="${col}" stroke-width="3.5"/>`
         + `<line x1="${x}" y1="${y-26}" x2="${x}" y2="${y+26}" stroke="${col}" stroke-width="3.5"/>`;
       let d = `<polyline points="${P.map(q => q.join(',')).join(' ')}" fill="none" stroke="#ffd400" stroke-width="4"/>`;
+      /* 가운데 점(드라이버·세컨)의 높이에 가로줄 — 그 줄 위에서 페어웨이 한가운데를 읽는다 */
+      for (let i = 1; i < P.length - 1; i++) {
+        d += `<line x1="0" y1="${P[i][1]}" x2="1000" y2="${P[i][1]}" stroke="#ff8c00" stroke-width="2.5" opacity=".9"/>`;
+        for (let t = 1; t < 20; t++)
+          d += `<line x1="${t*50}" y1="${P[i][1]-9}" x2="${t*50}" y2="${P[i][1]+9}" stroke="#ff8c00" stroke-width="${t%2?1.5:3}"/>`;
+      }
       P.forEach((q, i) => {
         const col = i === 0 ? '#0040ff' : (i === P.length - 1 ? '#e00000' : '#ff8c00');
         d += mk(q[0], q[1], col, i === 0 || i === P.length - 1 ? 9 : 7);
