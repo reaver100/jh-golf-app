@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-12-04 12:55';
+const BUILD = '2026-12-04 13:05';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -803,10 +803,10 @@ function drawPicHole(cv, h, url) {
   }
   const p = pointsOf(h);
   const me = (lastPos && onThisHole(lastPos, p)) ? lastPos : null;
-  /* 티를 떠났으면 공략선을 지금 서 있는 자리에서 그린으로 다시 긋는다 */
+  /* 공략선은 단순하게 — 지금 서 있는 자리(티를 떠나기 전엔 티)에서 그린 중앙까지 직선.
+     위성 화면은 꺾임을 지나는 선을 그대로 쓴다. */
   const from = (me && distM(me, p.tee) > 25) ? me : null;
-  const ahead = turnsOf(h).filter(t => !from || distM(t, p.gc) < distM(from, p.gc) - 15);
-  const nodes = [from || p.tee].concat(ahead, [p.gc]).filter(Boolean);
+  const nodes = [from || p.tee, p.gc].filter(Boolean);
   const path = nodes.map(P);
   g.strokeStyle = 'rgba(255,215,0,.95)'; g.lineWidth = 4; g.lineJoin = 'round';
   g.beginPath(); path.forEach((q, i) => i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y)); g.stroke();
