@@ -2,13 +2,13 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-12-04 00:50';
+const BUILD = '2026-12-04 10:05';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
 /* ---------- 저장 (골프장마다 따로) ---------- */
 const DEF = { cfg: { tee: 'white', unit: 'm', nineA: '', nineB: '', mates: '', sat: true, drive: 200 },
-  pts: {}, notes: {}, scores: {}, rounds: [] };
+  pts: {}, notes: {}, scores: {}, rounds: [], cal: {} };
 let COURSE = null, KEY = '', DB = JSON.parse(JSON.stringify(DEF));
 const save = () => {
   if (!KEY) return;
@@ -715,9 +715,129 @@ function drawBareSat(cv, p, hint) {
   }
 }
 
+/* ================= 공식 홀 그림 위에 내 위치 =================
+   그림에는 좌표가 없다. 홀마다 티와 그린을 그림 위에서 한 번씩 찍어주면,
+   그 두 점과 실제 티·그린 좌표로 축척·회전·이동이 정해진다.
+   그 뒤로는 어떤 좌표든 그림 위 어디인지 계산된다. */
+const PICC = new Map();          // url -> Image
+let PICV = null;                 // 지금 그린 그림의 위치/크기와 좌표 변환
+
+function picImg(url) {
+  let im = PICC.get(url);
+  if (im) return im.ready ? im : null;
+  im = new Image();
+  im.onload = () => { im.ready = true; try { drawMap(); } catch (e) {} };
+  im.onerror = () => { im.bad = true; try { drawMap(); } catch (e) {} };
+  im.src = url; PICC.set(url, im);
+  return null;
+}
+
+/* 그림 위 좌표 변환. box는 그림이 캔버스에 그려진 자리 */
+function picMap(h, box) {
+  const c = (DB.cal || {})[holeKey(h)];
+  const p = pointsOf(h);
+  if (!c || !p.tee || !p.gc) return null;
+  const A = { x: box.ox + c.tx * box.iw, y: box.oy + c.ty * box.ih };
+  const B = { x: box.ox + c.gx * box.iw, y: box.oy + c.gy * box.ih };
+  const w = toXY(p.tee, p.gc);
+  const wx = w.x, wy = -w.y;                       // 화면은 아래가 +y
+  const vx = B.x - A.x, vy = B.y - A.y;
+  const lw = Math.hypot(wx, wy), lv = Math.hypot(vx, vy);
+  if (lw < 1 || lv < 4) return null;
+  const s = lv / lw, ph = Math.atan2(vy, vx) - Math.atan2(wy, wx);
+  const cs = Math.cos(ph), sn = Math.sin(ph);
+  return pt => {
+    const d = toXY(p.tee, pt), x = d.x, y = -d.y;
+    return { x: A.x + s * (x * cs - y * sn), y: A.y + s * (x * sn + y * cs) };
+  };
+}
+
+function drawPicHole(cv, h, url) {
+  const hint = $('mapHint');
+  const W = cv.clientWidth, H = cv.clientHeight, dpr = window.devicePixelRatio || 1;
+  if (!W || !H) { if (mapWait < 60) { mapWait++; requestAnimationFrame(() => { try { drawMap(); } catch (e) {} }); } return; }
+  mapWait = 0;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const im = picImg(url);
+  if (!im) {
+    PICV = null; hint.hidden = false;
+    hint.textContent = (PICC.get(url) || {}).bad ? '공식 그림을 불러오지 못했습니다' : '공식 그림 불러오는 중…';
+    return;
+  }
+  hint.hidden = true;
+  const sc = Math.min(W / im.width, H / im.height);
+  const iw = im.width * sc, ih = im.height * sc;
+  const ox = (W - iw) / 2, oy = (H - ih) / 2;
+  g.drawImage(im, ox, oy, iw, ih);
+  const box = { ox, oy, iw, ih, W, H };
+  const P = picMap(h, box);
+  PICV = { box, P, key: holeKey(h) };
+  const c = (DB.cal || {})[holeKey(h)];
+  if (!P) {                                        // 아직 안 맞춘 홀
+    g.fillStyle = 'rgba(0,0,0,.62)'; g.fillRect(0, H - 54, W, 54);
+    g.fillStyle = '#fff'; g.font = 'bold 15px system-ui'; g.textAlign = 'center';
+    g.fillText(c && c.tx != null ? '이제 그린을 눌러주세요' : '그림에서 티를 눌러주세요', W / 2, H - 31);
+    g.font = '13px system-ui'; g.fillStyle = '#cfe8d8';
+    g.fillText('티 → 그린 두 곳을 찍으면 내 위치가 그림에 나옵니다', W / 2, H - 12);
+    if (c && c.tx != null) { const a = { x: ox + c.tx * iw, y: oy + c.ty * ih }; dot(g, a, '#2bd', '티'); }
+    return;
+  }
+  const p = pointsOf(h);
+  const path = [p.tee].concat(turnsOf(h)).concat([p.gc]).filter(Boolean).map(P);
+  g.strokeStyle = 'rgba(255,215,0,.95)'; g.lineWidth = 4; g.lineJoin = 'round';
+  g.beginPath(); path.forEach((q, i) => i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y)); g.stroke();
+  dot(g, P(p.tee), '#1e90ff', '티');
+  dot(g, P(p.gc), '#ff3b30', '그린');
+  if (lastPos && onThisHole(lastPos, p)) {
+    const me = P(lastPos);
+    g.beginPath(); g.arc(me.x, me.y, 9, 0, 7); g.fillStyle = 'rgba(0,200,120,.95)';
+    g.fill(); g.lineWidth = 3; g.strokeStyle = '#fff'; g.stroke();
+    const d = Math.round(distM(lastPos, p.gc));
+    g.font = 'bold 16px system-ui'; g.textAlign = 'center';
+    const t = d + uName(), tw = g.measureText(t).width;
+    g.fillStyle = 'rgba(0,0,0,.72)';
+    g.fillRect(me.x - tw / 2 - 8, me.y - 36, tw + 16, 24);
+    g.fillStyle = '#fff'; g.fillText(t, me.x, me.y - 19);
+  }
+}
+
+function dot(g, q, col, lb) {
+  g.beginPath(); g.arc(q.x, q.y, 7, 0, 7); g.fillStyle = col; g.fill();
+  g.lineWidth = 2.5; g.strokeStyle = '#fff'; g.stroke();
+  if (lb) {
+    g.font = 'bold 12px system-ui'; g.textAlign = 'left';
+    g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.75)';
+    g.strokeText(lb, q.x + 10, q.y + 4); g.fillStyle = '#fff'; g.fillText(lb, q.x + 10, q.y + 4);
+  }
+}
+
+/* 그림 위를 누르면 티 → 그린 순으로 기준점을 잡는다 */
+function tapOnPic(ev) {
+  if (!PICV || !PICV.box) return false;
+  const h = curHole(), k = holeKey(h);
+  if (PICV.P) return false;                        // 이미 맞춰진 홀은 그냥 둔다
+  const cv = $('holeMap'), r = cv.getBoundingClientRect();
+  const { ox, oy, iw, ih } = PICV.box;
+  const fx = (ev.clientX - r.left - ox) / iw, fy = (ev.clientY - r.top - oy) / ih;
+  if (fx < 0 || fx > 1 || fy < 0 || fy > 1) return true;
+  DB.cal = DB.cal || {};
+  const c = DB.cal[k] || {};
+  if (c.tx == null) { c.tx = fx; c.ty = fy; }
+  else { c.gx = fx; c.gy = fy; }
+  DB.cal[k] = c; save(); drawMap();
+  if (c.gx != null) toast('맞췄습니다. 이제 그림에 내 위치가 나옵니다');
+  return true;
+}
+
 function drawMap() {
   const cv = $('holeMap');
   if (!cv || !R) return;
+  if (!satOn()) {
+    const u = holeImgFor(curHole());
+    if (u) { MAPV = null; drawPicHole(cv, curHole(), u); syncCalBtn(); return; }
+  }
+  PICV = null; syncCalBtn();
   const h = curHole();
   const p = pointsOf(h);
   const hint = $('mapHint');
@@ -1001,17 +1121,20 @@ function tapOnMap(ev) {
 
 /* 위성 ↔ 공식 홀 그림 전환 버튼. 그 홀에 공식 그림이 있을 때만 보인다. */
 function syncSatBtn() {
-  const b = $('satBtn'), cv = $('holeMap'), pic = $('holePic');
-  if (!b || !cv || !pic) return;
-  if (!COURSE) { b.hidden = true; return; }   // 골프장 고르기 전엔 홀이 없다
+  const b = $('satBtn');
+  if (!b) return;
+  if (!COURSE || !R) { b.hidden = true; return; }   // 골프장·라운드 전엔 홀이 없다
   let url = null;
   try { url = holeImgFor(curHole()); } catch (e) { url = null; }
   b.hidden = !url;
-  const showPic = !!url && !satOn();
-  cv.style.display = showPic ? 'none' : '';
-  pic.style.display = showPic ? 'block' : 'none';
-  if (showPic && pic.src !== url) pic.src = url;
-  b.textContent = showPic ? '🛰️ 위성지도로 보기' : '🖼️ 공식 홀 그림으로 보기';
+  b.textContent = satOn() ? '🖼️ 공식 홀 그림으로 보기' : '🛰️ 위성지도로 보기';
+}
+
+/* 그림 모드에서만 보이는 '다시 맞추기' */
+function syncCalBtn() {
+  const b = $('calBtn');
+  if (!b) return;
+  b.hidden = !(PICV && PICV.P);
 }
 
 function clearCanvas(cv) {
@@ -1454,7 +1577,7 @@ function pkInit() {
     delete DB.pts[pkKey()]; PK.last = null; save(); drawPick(); pkList(); toast('지웠습니다');
   };
   const cv0 = $('holeMap');
-  if (cv0) cv0.addEventListener('click', tapOnMap);
+  if (cv0) cv0.addEventListener('click', ev => { if (!tapOnPic(ev)) tapOnMap(ev); });
   $('pickBack').onclick = () => {
     if (R) { show('play'); drawHole(); } else { show('home'); drawHome(); }
   };
@@ -1462,6 +1585,11 @@ function pkInit() {
     if ($('satBtn')) $('satBtn').onclick = () => {
       DB.cfg.sat = !satOn(); save();
       syncSatBtn(); drawMap();
+    };
+    if ($('calBtn')) $('calBtn').onclick = () => {
+      const k = holeKey(curHole());
+      if (DB.cal) delete DB.cal[k];
+      save(); drawMap(); toast('티부터 다시 찍어주세요');
     };
 
   // 끌기 / 두 손가락 확대
