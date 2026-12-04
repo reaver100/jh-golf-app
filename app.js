@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-12-04 21:05';
+const BUILD = '2026-12-04 21:40';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -717,6 +717,20 @@ function picOf(h) {
   return (v && v.length >= 5) ? v : null;
 }
 
+/* 공략선 구간별 거리(m). 코스가 그림에 적어 둔 값이 있으면 그걸 쓰고,
+   없으면 드라이버 200m · 세컨 170m · 나머지는 그린까지로 본다 */
+function picSegOf(h) {
+  const v = picOf(h); if (!v) return null;
+  const n = (v.length - 1) / 2 - 1;                    // 구간 수 = 점 개수 - 1
+  const s = COURSE && COURSE.picSeg && COURSE.picSeg[holeKey(h)];
+  if (Array.isArray(s) && s.length === n && s.every(x => x > 0)) return s;
+  const D = v[0];
+  if (n === 1) return [D];
+  if (n === 2) return D > 220 ? [200, D - 200] : [Math.round(D * 0.6), D - Math.round(D * 0.6)];
+  if (n === 3) return D > 400 ? [200, 170, D - 370] : [Math.round(D * 0.42), Math.round(D * 0.36), D - Math.round(D * 0.42) - Math.round(D * 0.36)];
+  return null;
+}
+
 /* 그림 위 좌표 변환. box는 그림이 캔버스에 그려진 자리 */
 function picMap(h, box) {
   const v = picOf(h), p = pointsOf(h);
@@ -784,6 +798,10 @@ function drawPicHole(cv, h, url) {
   const line = (me && away > 25)
     ? [P(me), P.green]                              // 티를 떠나면 지금 자리에서 그린까지 다시
     : P.pts;                                        // 티에서는 티→드라이버→(세컨)→그린
+  const segM = picSegOf(h);
+  /* 그림에 50m 거리표가 없는 골프장은 그려 준다 — 그린에서부터 공략선을 따라 */
+  if (COURSE && COURSE.picTicks) picTicks(g, P, W, segM);
+
   g.strokeStyle = 'rgba(255,215,0,.95)'; g.lineWidth = 4; g.lineJoin = 'round';
   g.beginPath(); line.forEach((q, i) => i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y)); g.stroke();
   dot(g, P.tee, '#1e90ff', '티');
@@ -791,11 +809,11 @@ function drawPicHole(cv, h, url) {
 
   /* 드라이버 낙하 지점 — 아직 티에 있을 때만 */
   if (!(me && away > 25) && P.pts.length >= 3) {
-    const q = P.pts[1], drv = 200;
+    const q = P.pts[1], drv = (segM && segM[0]) || 200;
     g.strokeStyle = '#ffd34d'; g.lineWidth = 2.5; g.setLineDash([4, 4]);
     g.beginPath(); g.arc(q.x, q.y, 13, 0, 7); g.stroke(); g.setLineDash([]);
     g.fillStyle = '#ffd34d'; g.beginPath(); g.arc(q.x, q.y, 3.5, 0, 7); g.fill();
-    const txt = `드라이버 ${drv}${uName()} · 남은 ${Math.round(toUnit(P.D - drv))}${uName()}`;
+    const txt = `드라이버 ${Math.round(toUnit(drv))}${uName()} · 남은 ${Math.round(toUnit(P.D - drv))}${uName()}`;
     g.font = '800 11.5px system-ui'; g.textAlign = 'center';
     const w = g.measureText(txt).width + 14;
     const bx = Math.max(w / 2 + 6, Math.min(W - w / 2 - 6, q.x));
@@ -815,6 +833,43 @@ function drawPicHole(cv, h, url) {
     g.fillStyle = 'rgba(0,0,0,.72)';
     g.beginPath(); g.roundRect(bx - tw / 2 - 8, q.y - 36, tw + 16, 24, 12); g.fill();
     g.fillStyle = '#fff'; g.fillText(t, bx, q.y - 19);
+  }
+}
+
+/* 그린에서 50m마다 공략선을 가로지르는 파란 선과 숫자.
+   그림에 거리표가 인쇄돼 있지 않은 골프장에서만 쓴다 */
+function picTicks(g, P, W, ms) {
+  const pts = P.pts;                                   // 티→드라이버→(세컨)→그린
+  if (!pts || pts.length < 2 || !ms || ms.length !== pts.length - 1) return;
+  const tot = ms.reduce((a, b) => a + b, 0);
+  if (!(tot >= 50)) return;
+  /* 그린에서 티 쪽으로 거슬러 간다. 구간마다 축척이 다르다 —
+     더반처럼 그림이 실제 비율이 아닌 곳이 있어서 구간별로 따로 잰다 */
+  const seg = [];
+  let at = 0;
+  for (let i = pts.length - 1; i > 0; i--) {
+    const a = pts[i], b = pts[i - 1], L = Math.hypot(b.x - a.x, b.y - a.y), m = ms[i - 1];
+    if (L < 1 || !(m > 0)) continue;
+    seg.push({ a, ux: (b.x - a.x) / L, uy: (b.y - a.y) / L, L, m, at });
+    at += m;
+  }
+  if (!seg.length) return;
+  const half = 26;                                     // 가로선 반쪽(px)
+  g.lineWidth = 2; g.font = '800 11px system-ui'; g.textAlign = 'center';
+  for (let d = 50; d < tot - 12; d += 50) {
+    const s = seg.find(o => d >= o.at && d <= o.at + o.m) || seg[seg.length - 1];
+    const k = (d - s.at) / s.m * s.L;                  // 그 구간 안에서의 px 위치
+    const v = { x: s.a.x + s.ux * k, y: s.a.y + s.uy * k };
+    const a1 = { x: v.x - s.uy * half, y: v.y + s.ux * half };
+    const b1 = { x: v.x + s.uy * half, y: v.y - s.ux * half };
+    g.strokeStyle = 'rgba(40,110,210,.85)';
+    g.beginPath(); g.moveTo(a1.x, a1.y); g.lineTo(b1.x, b1.y); g.stroke();
+    const txt = String(d);
+    const w = g.measureText(txt).width + 10;
+    const lx = Math.max(w / 2 + 6, Math.min(W - w / 2 - 6, v.x + half + 4 + w / 2));
+    g.fillStyle = 'rgba(255,255,255,.92)';
+    g.beginPath(); g.roundRect(lx - w / 2, v.y - 9, w, 18, 8); g.fill();
+    g.fillStyle = '#2b6cb0'; g.fillText(txt, lx, v.y + 4.5);
   }
 }
 
