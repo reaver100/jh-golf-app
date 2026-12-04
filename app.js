@@ -505,6 +505,92 @@ function toXY(c, p) {
   };
 }
 
+/* 미터 좌표에서 위경도로 (toXY의 반대) */
+function fromXY(c, v) {
+  const rad = Math.PI / 180;
+  return { lat: c.lat + v.y / 111320,
+           lng: c.lng + v.x / (111320 * Math.cos(c.lat * rad)) };
+}
+/* 회전을 되돌린다 */
+function unrot(v, a) {
+  const cs = Math.cos(a), sn = Math.sin(a);
+  return { x: v.x * cs + v.y * sn, y: -v.x * sn + v.y * cs };
+}
+
+/* ---------- 카카오 지도 ---------- */
+const KAKAO_KEY = 'c01d4fcc0ff648c8c9b273c25ea39100';
+const KK = { load: null, map: null, mpp1: 0, mppLv: {}, lv: 0, side: 0, fail: false };
+
+function kakaoReady() {
+  if (KK.load) return KK.load;
+  KK.load = new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = 'https://dapi.kakao.com/v2/maps/sdk.js?appkey=' + KAKAO_KEY + '&autoload=false';
+    s.onload = () => { try { kakao.maps.load(() => res(true)); } catch (e) { rej(e); } };
+    s.onerror = () => rej(new Error('kakao sdk'));
+    document.head.appendChild(s);
+  }).catch(e => { KK.fail = true; throw e; });
+  return KK.load;
+}
+
+/* 지금 배율에서 1픽셀이 몇 m인지 — 레벨이 바뀌면 다시 잰다 */
+function kkMpp() {
+  const pr = KK.map.getProjection(), c = KK.map.getCenter();
+  const a = pr.containerPointFromCoords(c);
+  const b = pr.containerPointFromCoords(
+    new kakao.maps.LatLng(c.getLat(), c.getLng() + 0.001));
+  const px = Math.hypot(b.x - a.x, b.y - a.y);
+  const m = 0.001 * 111320 * Math.cos(c.getLat() * Math.PI / 180);
+  return px > 0.5 ? m / px : 0;
+}
+
+/* 캔버스 변환(MAPV)에 맞춰 지도를 깐다. 아직 준비 전이면 false */
+function kakaoShow(v) {
+  const wrap = $('kmapWrap'); if (!wrap || KK.fail) return false;
+  if (!KK.map) {
+    kakaoReady().then(() => {
+      KK.map = new kakao.maps.Map($('kmap'), {
+        center: new kakao.maps.LatLng(v.base.lat, v.base.lng), level: 3,
+        draggable: false, scrollwheel: false, disableDoubleClickZoom: true,
+        keyboardShortcuts: false
+      });
+      KK.lv = 3;
+      satRedraw();                                  // 준비되면 다시 그린다
+    }).catch(() => { KK.fail = true; satRedraw(); });
+    return false;
+  }
+  wrap.hidden = false;
+  const want = 1 / v.sc;                            // 바라는 m/px
+  /* 레벨을 바꾸면 투영이 곧바로 갱신되지 않을 수 있다. 한 번 재 놓고
+     레벨당 2배라는 규칙으로 계산해서 타이밍을 타지 않게 한다 */
+  if (!KK.mpp1) { const m = kkMpp(); if (m) KK.mpp1 = m / Math.pow(2, KK.lv - 1); }
+  let moved = false;
+  if (KK.mpp1) {
+    const lv = Math.max(1, Math.min(13, Math.round(Math.log2(want / KK.mpp1) + 1)));
+    if (lv !== KK.lv) { KK.map.setLevel(lv, { animate: false }); KK.lv = lv; moved = true; }
+  }
+  /* 레벨이 그대로면 실측해서 기억해 둔다. 계산값(레벨당 2배)은 1%쯤 어긋난다 */
+  if (!moved) { const m = kkMpp(); if (m) KK.mppLv[KK.lv] = m; }
+  const mpp = KK.mppLv[KK.lv] || (KK.mpp1 ? KK.mpp1 * Math.pow(2, KK.lv - 1) : 0);
+  const k = mpp ? v.sc * mpp : 1;                   // 레벨 사이를 CSS 배율로 메운다
+  const side = Math.ceil(Math.hypot(v.W, v.H) / Math.max(0.2, k)) + 64;
+  const rotEl = $('kmapRot');
+  rotEl.style.transform =
+    `translate(-50%,-50%) rotate(${-v.ang}rad) scale(${k.toFixed(4)})`;
+  /* 순서가 중요하다. 칸 크기를 바꾸고 relayout을 하면 지도 중심이 밀리므로
+     크기 → relayout → 중심 순으로 해야 캔버스와 어긋나지 않는다 */
+  if (side !== KK.side) {
+    rotEl.style.width = side + 'px'; rotEl.style.height = side + 'px';
+    KK.side = side; KK.map.relayout();
+  }
+  const w = unrot({ x: v.cx, y: v.cy }, v.ang);     // 캔버스 한가운데의 실제 좌표
+  const c = fromXY(v.base, w);
+  KK.map.setCenter(new kakao.maps.LatLng(c.lat, c.lng));
+  return true;
+}
+
+function kakaoHide() { const w = $('kmapWrap'); if (w) w.hidden = true; }
+
 /* ---------- 위성 지도 (브이월드 / 국토교통부) ---------- */
 const VWORLD_KEY = 'D46B136E-92F7-4752-BB06-0692A1C86BC1';
 const SAT = { cache: new Map(), fail: new Map(), timer: null, hadTile: false };
@@ -664,12 +750,12 @@ function drawBareSat(cv, p, hint) {
   mapWait = 0;
   cv.width = W * dpr; cv.height = H * dpr;
   const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
-  if (!c) { MAPV = null; hint.hidden = false; hint.textContent = '위치를 잡으면 위성 사진이 나옵니다'; return; }
+  if (!c) { MAPV = null; kakaoHide(); hint.hidden = false; hint.textContent = '위치를 잡으면 지도가 나옵니다'; return; }
   const sc = Math.min(W, H) / 350;                 // 짧은 쪽이 350m쯤 보이게
-  const on = drawSat(g, W, H, c, 0, 0, 0, sc);     // 북쪽이 위
-  MAPV = on ? { base: c, ang: 0, cx: 0, cy: 0, sc, W, H } : null;
+  MAPV = { base: c, ang: 0, cx: 0, cy: 0, sc, W, H };
+  const on = kakaoShow(MAPV);                      // 북쪽이 위
   hint.hidden = on;
-  if (!on) { hint.textContent = '위성 사진 불러오는 중…'; return; }
+  if (!on) { hint.textContent = KK.fail ? '지도를 불러오지 못했습니다' : '지도 불러오는 중…'; return; }
   const P = v => ({ x: W / 2 + v.x * sc, y: H / 2 - v.y * sc });
   if (TAP) {                                       // 눌러놓은 지점과 나까지의 거리
     const q = P(toXY(c, TAP));
@@ -890,7 +976,7 @@ function drawMap() {
   {
     const h0 = curHole(), u = picOf(h0) && holeImgFor(h0);
     const tip = $('mapTip'); if (tip) tip.style.display = u ? 'none' : '';
-    if (u) { MAPV = null; drawPicHole(cv, h0, u); return; }
+    if (u) { MAPV = null; kakaoHide(); drawPicHole(cv, h0, u); return; }
   }
   PICV = null;
   const h = curHole();
@@ -949,7 +1035,7 @@ function drawMap() {
   const P = v => ({ x: W / 2 + (v.x - cx) * sc, y: H / 2 - (v.y - cy) * sc });
   MAPV = { base, ang, cx, cy, sc, W, H };
 
-  const onSat = drawSat(g, W, H, base, ang, cx, cy, sc);
+  const onSat = kakaoShow(MAPV);
 
   // 페어웨이 선 (위성 사진에서는 실제 페어웨이가 보이므로 생략)
   const me = list.find(o => o.kind === 'me'), gr = list.find(o => o.kind === 'green');
