@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>보정 시트</title>
+<style>
+  body { margin:0; background:#fff; font:13px system-ui; }
+  #wrap { display:flex; gap:6px; align-items:flex-start; }
+  .cell { flex:1 1 0; min-width:0; }
+  .lab { font-weight:700; padding:2px 4px; background:#123; color:#fff; }
+  .box { position:relative; }
+  .box img { width:100%; display:block; }
+  .box svg { position:absolute; inset:0; width:100%; height:100%; }
+</style></head><body>
+<div id="wrap"></div>
+<script src="course.js?v=99"></script>
+<script>
+(() => {
+  const q = new URLSearchParams(location.search);
+  const cid = q.get('c') || 'route52';
+  const page = parseInt(q.get('p') || '0', 10);
+  const per = parseInt(q.get('n') || '2', 10);
+  const C = COURSES[cid];
+  const list = [];
+  for (const nine of Object.keys(C.nines)) {
+    const N = C.nines[nine];
+    for (let no = 1; no <= 9; no++) {
+      let u = null;
+      if (Array.isArray(N.img)) u = N.img[no - 1] || null;
+      else if (C.holeImg) u = C.holeImg.replace('{N}', nine).replace('{HH}', String(no).padStart(2, '0'));
+      if (u) list.push({ key: nine + '-' + no, url: u });
+    }
+  }
+  const grid = () => {
+    let s = '<svg viewBox="0 0 100 100" preserveAspectRatio="none">';
+    for (let i = 1; i < 20; i++) {
+      const v = i * 5, big = i % 2 === 0;
+      const w = big ? .55 : .22, col = big ? '#e0007a' : '#00a0ff';
+      s += `<line x1="${v}" y1="0" x2="${v}" y2="100" stroke="${col}" stroke-width="${w}" opacity=".85"/>`;
+      s += `<line x1="0" y1="${v}" x2="100" y2="${v}" stroke="${col}" stroke-width="${w}" opacity=".85"/>`;
+    }
+    for (let i = 1; i < 10; i++) {
+      s += `<text x="${i * 10}" y="3.2" font-size="2.6" fill="#e0007a" text-anchor="middle">${i}</text>`;
+      s += `<text x=".6" y="${i * 10 + 1}" font-size="2.6" fill="#e0007a">${i}</text>`;
+    }
+    return s + '</svg>';
+  };
+  const part = list.slice(page * per, page * per + per);
+  document.getElementById('wrap').innerHTML = part.map(h =>
+    `<div class="cell"><div class="lab">${cid} ${h.key}</div>
+     <div class="box"><img src="${h.url}" referrerpolicy="no-referrer">${grid()}</div></div>`).join('')
+    || `<div class="lab">끝 (전체 ${list.length}홀)</div>`;
+  document.title = `${cid} p${page} / ${Math.ceil(list.length / per) - 1}`;
+})();
+</script></body></html>
