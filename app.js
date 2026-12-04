@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-12-04 10:05';
+const BUILD = '2026-12-04 10:40';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -736,14 +736,14 @@ function picImg(url) {
 function picMap(h, box) {
   const c = (DB.cal || {})[holeKey(h)];
   const p = pointsOf(h);
-  if (!c || !p.tee || !p.gc) return null;
+  if (!c || c.tx == null || c.gx == null || !p.tee || !p.gc) return null;
   const A = { x: box.ox + c.tx * box.iw, y: box.oy + c.ty * box.ih };
   const B = { x: box.ox + c.gx * box.iw, y: box.oy + c.gy * box.ih };
   const w = toXY(p.tee, p.gc);
   const wx = w.x, wy = -w.y;                       // 화면은 아래가 +y
   const vx = B.x - A.x, vy = B.y - A.y;
   const lw = Math.hypot(wx, wy), lv = Math.hypot(vx, vy);
-  if (lw < 1 || lv < 4) return null;
+  if (!(lw >= 1) || !(lv >= 4)) return null;          // NaN도 여기서 걸러진다
   const s = lv / lw, ph = Math.atan2(vy, vx) - Math.atan2(wy, wx);
   const cs = Math.cos(ph), sn = Math.sin(ph);
   return pt => {
@@ -816,7 +816,8 @@ function dot(g, q, col, lb) {
 function tapOnPic(ev) {
   if (!PICV || !PICV.box) return false;
   const h = curHole(), k = holeKey(h);
-  if (PICV.P) return false;                        // 이미 맞춰진 홀은 그냥 둔다
+  const c0 = (DB.cal || {})[k] || {};
+  if (c0.tx != null && c0.gx != null) return false;   // 이미 맞춰진 홀은 그냥 둔다
   const cv = $('holeMap'), r = cv.getBoundingClientRect();
   const { ox, oy, iw, ih } = PICV.box;
   const fx = (ev.clientX - r.left - ox) / iw, fy = (ev.clientY - r.top - oy) / ih;
