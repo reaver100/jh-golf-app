@@ -468,12 +468,34 @@ COURSES.theban = {
       par:   [  4,   3,   4,   4,   5,   4,   4,   3,   5],
       blue:  [366, 156, 387, 309, 497, 344, 309, 128, 486],
       white: [351, 142, 366, 287, 464, 312, 295, 106, 456],
-      red:   [324, 120, 340, 258, 438, 311, 268, 106, 440] },
+      red:   [324, 120, 340, 258, 438, 311, 268, 106, 440],
+      img: [
+        'https://www.theban.co.kr/images/holemap01.jpg',
+        'https://www.theban.co.kr/images/holemap02.jpg',
+        'https://www.theban.co.kr/images/holemap03.jpg',
+        'https://www.theban.co.kr/images/holemap04.jpg',
+        'https://www.theban.co.kr/images/holemap05.jpg',
+        'https://www.theban.co.kr/images/holemap06.jpg',
+        'https://www.theban.co.kr/images/holemap07.jpg',
+        'https://www.theban.co.kr/images/holemap08.jpg',
+        'https://www.theban.co.kr/images/holemap09.jpg'
+      ] },
     right: { name: 'RIGHT',
       par:   [  4,   3,   4,   4,   5,   4,   4,   3,   5],
       blue:  [405, 157, 356, 309, 541, 318, 324, 122, 496],
       white: [389, 142, 332, 287, 508, 280, 310, 101, 466],
-      red:   [363, 120, 306, 258, 482, 279, 283, 101, 450] }
+      red:   [363, 120, 306, 258, 482, 279, 283, 101, 450],
+      img: [
+        'https://www.theban.co.kr/images/holemap10.jpg',
+        'https://www.theban.co.kr/images/holemap11.jpg',
+        'https://www.theban.co.kr/images/holemap12.jpg',
+        'https://www.theban.co.kr/images/holemap13.jpg',
+        'https://www.theban.co.kr/images/holemap14.jpg',
+        'https://www.theban.co.kr/images/holemap15.jpg',
+        'https://www.theban.co.kr/images/holemap16.jpg',
+        'https://www.theban.co.kr/images/holemap17.jpg',
+        'https://www.theban.co.kr/images/holemap18.jpg'
+      ] }
   },
   tees: [ { id: 'white', name: '화이트' }, { id: 'blue', name: '블루' },
           { id: 'red', name: '레드' } ],
@@ -589,15 +611,15 @@ COURSES.theban.pic = {
   'left-7': [280, 0.554, 0.791, 0.544, 0.313, 0.486, 0.223],
   'left-8': [110, 0.581, 0.850, 0.460, 0.298],
   'left-9': [420, 0.619, 0.869, 0.492, 0.513, 0.588, 0.281, 0.563, 0.158],
-  'right-1': [320, 0.479, 0.827, 0.538, 0.402, 0.512, 0.190],
-  'right-2': [125, 0.581, 0.859, 0.515, 0.335],
-  'right-3': [320, 0.550, 0.746, 0.517, 0.419, 0.490, 0.177],
-  'right-4': [260, 0.513, 0.837, 0.450, 0.263, 0.521, 0.215],
-  'right-5': [450, 0.523, 0.840, 0.521, 0.460, 0.527, 0.169],
-  'right-6': [320, 0.575, 0.879, 0.423, 0.338, 0.665, 0.218],
-  'right-7': [280, 0.554, 0.791, 0.544, 0.313, 0.486, 0.223],
-  'right-8': [110, 0.581, 0.850, 0.460, 0.298],
-  'right-9': [420, 0.619, 0.869, 0.492, 0.513, 0.588, 0.281, 0.563, 0.158]
+  'right-1': [350, 0.485, 0.765, 0.538, 0.402, 0.540, 0.127],
+  'right-2': [140, 0.611, 0.850, 0.525, 0.327],
+  'right-3': [300, 0.571, 0.818, 0.519, 0.412, 0.560, 0.254],
+  'right-4': [260, 0.536, 0.836, 0.473, 0.273, 0.544, 0.217],
+  'right-5': [500, 0.510, 0.813, 0.523, 0.488, 0.529, 0.298, 0.565, 0.118],
+  'right-6': [320, 0.558, 0.877, 0.402, 0.335, 0.644, 0.225],
+  'right-7': [320, 0.533, 0.854, 0.531, 0.319, 0.590, 0.202],
+  'right-8': [110, 0.490, 0.800, 0.602, 0.277],
+  'right-9': [440, 0.615, 0.892, 0.494, 0.504, 0.573, 0.294, 0.625, 0.148]
 };
 
 /* 더반은 그림이 실제 비율이 아니다 — 코스가 적어 둔 구간 거리를 그대로 쓴다 */
@@ -611,15 +633,15 @@ COURSES.theban.picSeg = {
   'left-7': [170, 110],
   'left-8': [110],
   'left-9': [180, 180, 60],
-  'right-1': [190, 130],
-  'right-2': [125],
-  'right-3': [170, 150],
+  'right-1': [170, 180],
+  'right-2': [140],
+  'right-3': [190, 110],
   'right-4': [190, 70],
-  'right-5': [210, 240],
+  'right-5': [200, 150, 150],
   'right-6': [190, 130],
-  'right-7': [170, 110],
+  'right-7': [190, 130],
   'right-8': [110],
-  'right-9': [180, 180, 60]
+  'right-9': [200, 170, 70]
 };
 
 /* 루트52 그림은 야디지북 한 페이지라 위쪽 절반만 홀 평면도다. 그 부분만 보여준다. */
@@ -631,9 +653,6 @@ COURSES.theban.picTicks = true;
 COURSES.monarch.picTicks = true;
 COURSES.coveswing.picTicks = true;
 
-/* 더반은 그림 한 장을 전·후반이 같이 쓴다. 그림에 그려진 티·그린이 하나뿐이라
-   후반도 같은 선을 쓴다. 거리 숫자는 각 코스의 실제 그린으로 계산한다. */
-for (let i = 1; i <= 9; i++) COURSES.theban.pic['right-' + i] = COURSES.theban.pic['left-' + i];
 /* ===== 공략선 꺾임을 전부 페어웨이 중앙에 =====
    파4는 티에서 200m, 파5는 200m + 그 지점에서 170m 지점의 페어웨이 한가운데.
    위성사진에서 그 거리의 페어웨이 띠를 찾아 가운데를 잡았다. */
