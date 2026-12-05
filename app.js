@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-12-05 21:05';
+const BUILD = '2026-12-05 21:55';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -459,7 +459,10 @@ function checkTee() {
   const h = curHole(), p = pointsOf(h), info = holeInfo(h);
   const warn = $('teeWarn');
   if (!p.tee || !p.gc || !info.m) { warn.hidden = true; return; }
-  const d = Math.round(distM(p.tee, p.gc));
+  /* 도그렉 홀은 직선이 짧은 게 정상이다. 공략선(티→꺾임→그린)을 따라 잰다 */
+  let d = 0, prev = p.tee;
+  turnsOf(h).forEach(t => { d += distM(prev, t); prev = t; });
+  d = Math.round(d + distM(prev, p.gc));
   const gap = d - info.m;
   if (Math.abs(gap) > 45) {
     warn.hidden = false;

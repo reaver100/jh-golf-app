@@ -1,6 +1,6 @@
 /* 골프 GPS - 서비스 워커 (오프라인에서도 동작) */
-const SHELL = 'golf-shell-v115';
-const V = '115';                 // index.html의 ?v= 와 반드시 같아야 한다
+const SHELL = 'golf-shell-v116';
+const V = '116';                 // index.html의 ?v= 와 반드시 같아야 한다
 const FILES = ['./', './index.html', './style.css?v=' + V, './app.js?v=' + V,
   './course.js?v=' + V, './manifest.webmanifest?v=' + V,
   './icon-192.png', './icon-512.png', './icon-maskable.png'];
