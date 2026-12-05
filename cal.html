@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>보정 시트</title>
+<style>
+  html,body { margin:0; background:#fff; font:12px system-ui; overflow:hidden; }
+  #wrap { display:flex; gap:4px; align-items:flex-start; }
+  .lab { font-weight:700; padding:1px 4px; background:#123; color:#fff; }
+  .vp { position:relative; overflow:hidden; }
+  .box { position:absolute; }
+  .box img { width:100%; height:100%; display:block; }
+  .box svg { position:absolute; inset:0; width:100%; height:100%; }
+</style></head><body>
+<div id="wrap"></div>
+<script src="course.js?v=99"></script>
+<script>
+(() => {
+  const q = new URLSearchParams(location.search);
+  const num = (k, d) => { const v = parseFloat(q.get(k)); return isFinite(v) ? v : d; };
+  const cid = q.get('c') || 'route52';
+  const page = parseInt(q.get('p') || '0', 10);
+  const per  = parseInt(q.get('n') || '2', 10);
+  const x0 = num('x0', 0), y0 = num('y0', 0), x1 = num('x1', 1), y1 = num('y1', 1);
+  const C = COURSES[cid];
+
+  const list = [];
+  for (const nine of Object.keys(C.nines)) {
+    const N = C.nines[nine];
+    for (let no = 1; no <= 9; no++) {
+      let u = null;
+      if (Array.isArray(N.img)) u = N.img[no - 1] || null;
+      else if (C.holeImg) u = C.holeImg.replace('{N}', nine).replace('{HH}', String(no).padStart(2, '0'));
+      if (u) list.push({ key: nine + '-' + no, url: u });
+    }
+  }
+  document.title = `${cid} p${page} / ${Math.ceil(list.length / per) - 1} (${list.length}홀)`;
+
+  /* 격자: 0.05마다 선, 0.1마다 숫자. 좌표는 '그림 전체' 기준 비율이다 */
+  const grid = () => {
+    let s = '<svg viewBox="0 0 1000 1000" preserveAspectRatio="none">';
+    for (let i = 1; i < 20; i++) {
+      const v = i * 50, big = i % 2 === 0, w = big ? 2.6 : 1.1, col = big ? '#ff0090' : '#00b0ff';
+      s += `<line x1="${v}" y1="0" x2="${v}" y2="1000" stroke="${col}" stroke-width="${w}" opacity=".8"/>`;
+      s += `<line x1="0" y1="${v}" x2="1000" y2="${v}" stroke="${col}" stroke-width="${w}" opacity=".8"/>`;
+    }
+    for (let a = 0; a < 10; a++) for (let b = 0; b < 10; b++) {
+      s += `<text x="${a*100+5}" y="${b*100+14}" font-size="13" fill="#c00070" opacity=".85"`
+         + ` stroke="#fff" stroke-width="2.5" paint-order="stroke">${a}${b}</text>`;
+    }
+    return s + '</svg>';
+  };
+
+  const part = list.slice(page * per, page * per + per);
+  const wrap = document.getElementById('wrap');
+  if (!part.length) { wrap.innerHTML = `<div class="lab">끝 — 전체 ${list.length}홀</div>`; return; }
+
+  const cellW = Math.floor((window.innerWidth - 4 * (part.length + 1)) / part.length);
+  const cellH = window.innerHeight - 20;
+
+  part.forEach(h => {
+    const d = document.createElement('div');
+    d.innerHTML = `<div class="lab">${cid} ${h.key}</div><div class="vp"><div class="box">
+      <img src="${h.url}" referrerpolicy="no-referrer">${grid()}</div></div>`;
+    wrap.appendChild(d);
+    const vp = d.querySelector('.vp'), box = d.querySelector('.box'), im = d.querySelector('img');
+    /* #tx,ty[,d1x,d1y][,d2x,d2y],gx,gy  — 찍어본 점들을 그림 위에 겹쳐 확인한다
+       파랑=흰색티, 노랑=드라이버200/세컨170, 빨강=그린중앙 */
+    const gs = (location.hash || '').replace('#', '').split('|');
+    const gv = (gs[part.indexOf(h)] || '').split(',').map(parseFloat);
+    if (gv.length >= 4 && gv.length % 2 === 0 && gv.every(v => isFinite(v))) {
+      const P = [];
+      for (let i = 0; i < gv.length; i += 2) P.push([gv[i] * 1000, gv[i + 1] * 1000]);
+      const mk = (x, y, col, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${col}" stroke-width="5"/>`
+        + `<line x1="${x-26}" y1="${y}" x2="${x+26}" y2="${y}" stroke="${col}" stroke-width="3.5"/>`
+        + `<line x1="${x}" y1="${y-26}" x2="${x}" y2="${y+26}" stroke="${col}" stroke-width="3.5"/>`;
+      let d = `<polyline points="${P.map(q => q.join(',')).join(' ')}" fill="none" stroke="#ffd400" stroke-width="4"/>`;
+      /* 가운데 점(드라이버·세컨)의 높이에 가로줄 — 그 줄 위에서 페어웨이 한가운데를 읽는다 */
+      for (let i = 1; i < P.length - 1; i++) {
+        d += `<line x1="0" y1="${P[i][1]}" x2="1000" y2="${P[i][1]}" stroke="#ff8c00" stroke-width="2.5" opacity=".9"/>`;
+        for (let t = 1; t < 20; t++)
+          d += `<line x1="${t*50}" y1="${P[i][1]-9}" x2="${t*50}" y2="${P[i][1]+9}" stroke="#ff8c00" stroke-width="${t%2?1.5:3}"/>`;
+      }
+      P.forEach((q, i) => {
+        const col = i === 0 ? '#0040ff' : (i === P.length - 1 ? '#e00000' : '#ff8c00');
+        d += mk(q[0], q[1], col, i === 0 || i === P.length - 1 ? 9 : 7);
+      });
+      const sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      sv.setAttribute('viewBox', '0 0 1000 1000'); sv.setAttribute('preserveAspectRatio', 'none');
+      sv.innerHTML = d;
+      box.appendChild(sv);
+    }
+    const fit = () => {
+      const nw = im.naturalWidth || 1, nh = im.naturalHeight || 1;
+      const Wb = Math.min(cellW / (x1 - x0), (cellH / (y1 - y0)) * nw / nh);
+      const Hb = Wb * nh / nw;
+      box.style.width = Wb + 'px'; box.style.height = Hb + 'px';
+      box.style.left = (-x0 * Wb) + 'px'; box.style.top = (-y0 * Hb) + 'px';
+      vp.style.width = ((x1 - x0) * Wb) + 'px'; vp.style.height = ((y1 - y0) * Hb) + 'px';
+    };
+    im.complete ? fit() : im.addEventListener('load', fit);
+  });
+})();
+</script></body></html>
