@@ -2,9 +2,15 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-12-05 21:55';
+const BUILD = '2026-12-06 02:40';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
+
+/* 앱에서 뺀 골프장의 저장 기록은 한 번만 정리한다 */
+try {
+  ['theban'].forEach(id => localStorage.removeItem('golf.' + id + '.v1'));
+  if (localStorage.getItem(LAST) === 'theban') localStorage.removeItem(LAST);
+} catch (e) {}
 
 /* ---------- 저장 (골프장마다 따로) ---------- */
 const DEF = { cfg: { tee: 'white', unit: 'm', nineA: '', nineB: '', mates: '', drive: 200 },

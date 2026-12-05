@@ -1,12 +1,12 @@
 /* 골프 GPS - 서비스 워커 (오프라인에서도 동작) */
-const SHELL = 'golf-shell-v116';
-const V = '116';                 // index.html의 ?v= 와 반드시 같아야 한다
+const SHELL = 'golf-shell-v117';
+const V = '117';                 // index.html의 ?v= 와 반드시 같아야 한다
 const FILES = ['./', './index.html', './style.css?v=' + V, './app.js?v=' + V,
   './course.js?v=' + V, './manifest.webmanifest?v=' + V,
   './icon-192.png', './icon-512.png', './icon-maskable.png'];
 const IMG = 'golf-img';          // 코스 공략 그림 — 한 번 받으면 계속 쓴다
 /* 그림을 가져오는 골프장 홈페이지들 */
-const IMG_HOST = ['www.theban.co.kr', 'theban.co.kr', 'route52cc.com', 'www.route52cc.com',
+const IMG_HOST = ['route52cc.com', 'www.route52cc.com',
   'monarchcc.co.kr', 'www.monarchcc.co.kr', 'coveswing.com', 'www.coveswing.com'];
 
 self.addEventListener('install', e => {
