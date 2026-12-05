@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-12-05 19:30';
+const BUILD = '2026-12-05 21:05';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 

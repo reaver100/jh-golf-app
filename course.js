@@ -466,22 +466,6 @@ COURSES.theban = {
   nines: {
     left: { name: 'LEFT',
       par:   [  4,   3,   4,   4,   5,   4,   4,   3,   5],
-      blue:  [366, 156, 387, 309, 497, 344, 309, 128, 486],
-      white: [351, 142, 366, 287, 464, 312, 295, 106, 456],
-      red:   [324, 120, 340, 258, 438, 311, 268, 106, 440],
-      img: [
-        'https://www.theban.co.kr/images/holemap01.jpg',
-        'https://www.theban.co.kr/images/holemap02.jpg',
-        'https://www.theban.co.kr/images/holemap03.jpg',
-        'https://www.theban.co.kr/images/holemap04.jpg',
-        'https://www.theban.co.kr/images/holemap05.jpg',
-        'https://www.theban.co.kr/images/holemap06.jpg',
-        'https://www.theban.co.kr/images/holemap07.jpg',
-        'https://www.theban.co.kr/images/holemap08.jpg',
-        'https://www.theban.co.kr/images/holemap09.jpg'
-      ] },
-    right: { name: 'RIGHT',
-      par:   [  4,   3,   4,   4,   5,   4,   4,   3,   5],
       blue:  [405, 157, 356, 309, 541, 318, 324, 122, 496],
       white: [389, 142, 332, 287, 508, 280, 310, 101, 466],
       red:   [363, 120, 306, 258, 482, 279, 283, 101, 450],
@@ -495,6 +479,22 @@ COURSES.theban = {
         'https://www.theban.co.kr/images/holemap16.jpg',
         'https://www.theban.co.kr/images/holemap17.jpg',
         'https://www.theban.co.kr/images/holemap18.jpg'
+      ] },
+    right: { name: 'RIGHT',
+      par:   [  4,   3,   4,   4,   5,   4,   4,   3,   5],
+      blue:  [366, 156, 387, 309, 497, 344, 309, 128, 486],
+      white: [351, 142, 366, 287, 464, 312, 295, 106, 456],
+      red:   [324, 120, 340, 258, 438, 311, 268, 106, 440],
+      img: [
+        'https://www.theban.co.kr/images/holemap01.jpg',
+        'https://www.theban.co.kr/images/holemap02.jpg',
+        'https://www.theban.co.kr/images/holemap03.jpg',
+        'https://www.theban.co.kr/images/holemap04.jpg',
+        'https://www.theban.co.kr/images/holemap05.jpg',
+        'https://www.theban.co.kr/images/holemap06.jpg',
+        'https://www.theban.co.kr/images/holemap07.jpg',
+        'https://www.theban.co.kr/images/holemap08.jpg',
+        'https://www.theban.co.kr/images/holemap09.jpg'
       ] }
   },
   tees: [ { id: 'white', name: '화이트' }, { id: 'blue', name: '블루' },
@@ -514,24 +514,24 @@ COURSES.theban = {
   },
   cups: {
     left: [
-      { lat: 37.20743, lng: 127.48906 }, { lat: 37.20579, lng: 127.48840 }, { lat: 37.20793, lng: 127.49172 },
-      { lat: 37.20894, lng: 127.49422 }, { lat: 37.20566, lng: 127.49048 }, { lat: 37.20523, lng: 127.49327 },
-      { lat: 37.20393, lng: 127.49020 }, { lat: 37.20479, lng: 127.48947 }, { lat: 37.20886, lng: 127.49147 }
-    ],
-    right: [
       { lat: 37.20724, lng: 127.48862 }, { lat: 37.20601, lng: 127.48857 }, { lat: 37.20754, lng: 127.49170 },
       { lat: 37.20914, lng: 127.49409 }, { lat: 37.20550, lng: 127.48999 }, { lat: 37.20522, lng: 127.49283 },
       { lat: 37.20422, lng: 127.48993 }, { lat: 37.20505, lng: 127.48958 }, { lat: 37.20873, lng: 127.49195 }
+    ],
+    right: [
+      { lat: 37.20743, lng: 127.48906 }, { lat: 37.20579, lng: 127.48840 }, { lat: 37.20793, lng: 127.49172 },
+      { lat: 37.20894, lng: 127.49422 }, { lat: 37.20566, lng: 127.49048 }, { lat: 37.20523, lng: 127.49327 },
+      { lat: 37.20393, lng: 127.49020 }, { lat: 37.20479, lng: 127.48947 }, { lat: 37.20886, lng: 127.49147 }
     ]
   },
   turns: {
-    'left-1': [{ lat: 37.20808, lng: 127.49071 }],
-    'left-5': [{ lat: 37.20708, lng: 127.49262 }, { lat: 37.20612, lng: 127.49112 }],
-    'left-6': [{ lat: 37.20581, lng: 127.49211 }],
-    'left-9': [{ lat: 37.20701, lng: 127.48990 }, { lat: 37.20827, lng: 127.49099 }],
-    'right-5': [{ lat: 37.20710, lng: 127.49259 }, { lat: 37.20614, lng: 127.49110 }],
-    'right-6': [{ lat: 37.20463, lng: 127.49138 }],
-    'right-9': [{ lat: 37.20704, lng: 127.48988 }, { lat: 37.20810, lng: 127.49126 }],
+    'right-1': [{ lat: 37.20808, lng: 127.49071 }],
+    'right-5': [{ lat: 37.20708, lng: 127.49262 }, { lat: 37.20612, lng: 127.49112 }],
+    'right-6': [{ lat: 37.20581, lng: 127.49211 }],
+    'right-9': [{ lat: 37.20701, lng: 127.48990 }, { lat: 37.20827, lng: 127.49099 }],
+    'left-5': [{ lat: 37.20710, lng: 127.49259 }, { lat: 37.20614, lng: 127.49110 }],
+    'left-6': [{ lat: 37.20463, lng: 127.49138 }],
+    'left-9': [{ lat: 37.20704, lng: 127.48988 }, { lat: 37.20810, lng: 127.49126 }],
   }
 };
 
@@ -687,18 +687,18 @@ Object.assign(COURSES.coveswing.turns, {
   'swing-9': [{ lat: 37.86493, lng: 127.13213 }, { lat: 37.86567, lng: 127.13384 }]
 });
 Object.assign(COURSES.theban.turns, {
-  'left-1': [{ lat: 37.20843, lng: 127.48982 }],
-  'left-3': [{ lat: 37.20683, lng: 127.49055 }],
-  'left-4': [{ lat: 37.20848, lng: 127.49347 }],
-  'left-5': [{ lat: 37.20708, lng: 127.49262 }, { lat: 37.20605, lng: 127.49120 }],
-  'left-6': [{ lat: 37.20558, lng: 127.49250 }],
-  'left-7': [{ lat: 37.20417, lng: 127.49103 }],
-  'left-9': [{ lat: 37.20716, lng: 127.48962 }, { lat: 37.20819, lng: 127.49105 }],
-  'right-1': [{ lat: 37.20845, lng: 127.48981 }],
-  'right-3': [{ lat: 37.20683, lng: 127.49056 }],
-  'right-4': [{ lat: 37.20849, lng: 127.49345 }],
-  'right-5': [{ lat: 37.20710, lng: 127.49259 }, { lat: 37.20604, lng: 127.49121 }],
-  'right-6': [{ lat: 37.20553, lng: 127.49177 }],
+  'right-1': [{ lat: 37.20843, lng: 127.48982 }],
+  'right-3': [{ lat: 37.20683, lng: 127.49055 }],
+  'right-4': [{ lat: 37.20848, lng: 127.49347 }],
+  'right-5': [{ lat: 37.20708, lng: 127.49262 }, { lat: 37.20605, lng: 127.49120 }],
+  'right-6': [{ lat: 37.20558, lng: 127.49250 }],
   'right-7': [{ lat: 37.20417, lng: 127.49103 }],
-  'right-9': [{ lat: 37.20719, lng: 127.48966 }, { lat: 37.20814, lng: 127.49116 }]
+  'right-9': [{ lat: 37.20716, lng: 127.48962 }, { lat: 37.20819, lng: 127.49105 }],
+  'left-1': [{ lat: 37.20845, lng: 127.48981 }],
+  'left-3': [{ lat: 37.20683, lng: 127.49056 }],
+  'left-4': [{ lat: 37.20849, lng: 127.49345 }],
+  'left-5': [{ lat: 37.20710, lng: 127.49259 }, { lat: 37.20604, lng: 127.49121 }],
+  'left-6': [{ lat: 37.20553, lng: 127.49177 }],
+  'left-7': [{ lat: 37.20417, lng: 127.49103 }],
+  'left-9': [{ lat: 37.20719, lng: 127.48966 }, { lat: 37.20814, lng: 127.49116 }]
 });
