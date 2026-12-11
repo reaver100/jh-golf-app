@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-12-11 12:50';
+const BUILD = '2026-12-11 16:05';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -327,6 +327,26 @@ function drawHole() {
   drawDist(); gpsText($('gpsState')); syncTeeBtn();
   try { drawScore(); } catch (e) {}
   try { drawMap(); drawPoiDist(); } catch (e) { console.error('drawMap', e); }
+  try { drawGreenInfo(h); } catch (e) {}
+}
+
+/* 그린 정보 — 골프장이 홈페이지에 그린 경사도·크기 그림을 올려 둔 경우에만,
+   지도 아래에 그 그림을 잘라서 보여 준다. 없는 골프장은 칸 자체를 숨긴다. */
+function drawGreenInfo(h) {
+  const box = $('greenInfo'); if (!box) return;
+  const C = COURSE, key = C && C.greenKey && C.greenKey[h.nine];
+  if (!C || !C.greenImg || !key) { box.hidden = true; box.innerHTML = ''; return; }
+  const url = C.greenImg.replace('{C}', key).replace('{HH}', String(h.no).padStart(2, '0'));
+  const [x, y, w, hh, W, H] = C.greenCrop;
+  box.hidden = false;
+  box.innerHTML = `<div class="gi-hd">그린 정보 <span>${C.greenSrc || ''}</span></div>
+    <div class="gi-pic" style="aspect-ratio:${w}/${hh};background-image:url('${url}');
+      background-size:${W / w * 100}% ${H / hh * 100}%;
+      background-position:${x / (W - w) * 100}% ${hh < H ? y / (H - hh) * 100 : 0}%"></div>
+    ${C.greenNote ? `<div class="gi-note">${C.greenNote}</div>` : ''}`;
+  const im = new Image();
+  im.onerror = () => { box.hidden = true; };
+  im.src = url;
 }
 
 function turnsOf(h) {

@@ -292,3 +292,10 @@ textarea{min-height:84px; resize:vertical; margin-top:8px}
   cursor:pointer; white-space:nowrap}
 .teebtn.off{background:#eaf0ec; color:#8aa394}
 .dist-wrap{padding:9px 12px 10px}
+
+/* 그린 정보 (공식 홈페이지 그린 경사도 그림) */
+.greeninfo{margin:0 12px 12px; background:var(--card,#fff); border-radius:12px; padding:10px; box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.gi-hd{font-weight:700; font-size:14px; margin-bottom:8px}
+.gi-hd span{font-weight:400; font-size:11px; color:var(--dim); margin-left:6px}
+.gi-pic{width:100%; max-width:420px; margin:0 auto; background-repeat:no-repeat; border-radius:8px}
+.gi-note{font-size:11px; color:var(--dim); margin-top:6px; text-align:center}
