@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-12-11 12:20';
+const BUILD = '2026-12-11 12:50';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -334,6 +334,30 @@ function turnsOf(h) {
   return Array.isArray(t) ? t : [];
 }
 
+/* 공략선을 따라 그린까지 남은 거리.
+   도그렉이면 앞에 있는 꺾임까지 가서 거기서부터 선을 따라 간다.
+   꺾임이 없거나 이미 마지막 구간이면 직선거리와 같다. */
+function alongGreen(me, h, p) {
+  if (!me || !p || !p.gc) return null;
+  const ts = turnsOf(h);
+  if (!ts.length) return distM(me, p.gc);
+  const base = p.gc, V = o => toXY(base, o);
+  const path = [V(p.tee || me)].concat(ts.map(V), [V(base)]);   // 티 → 꺾임 → 그린
+  const M = V(me);
+  let bi = 0, bd = Infinity;
+  for (let i = 0; i < path.length - 1; i++) {
+    const a = path[i], b = path[i + 1];
+    const dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy || 1;
+    const t = Math.max(0, Math.min(1, ((M.x - a.x) * dx + (M.y - a.y) * dy) / L2));
+    const d = Math.hypot(M.x - (a.x + dx * t), M.y - (a.y + dy * t));
+    if (d < bd) { bd = d; bi = i; }
+  }
+  let d = Math.hypot(M.x - path[bi + 1].x, M.y - path[bi + 1].y);
+  for (let i = bi + 1; i < path.length - 1; i++)
+    d += Math.hypot(path[i + 1].x - path[i].x, path[i + 1].y - path[i].y);
+  return d;
+}
+
 function cupOf(nine, no) {
   const c = COURSE && COURSE.cups && COURSE.cups[nine];
   return c ? c[no - 1] : null;
@@ -407,8 +431,13 @@ function drawDist() {
     $('distMain').textContent = '--';
     $('distUnit').textContent = '그린 중앙까지';
   } else {
-    $('distMain').textContent = Math.round(toUnit(distM(lastPos, p.gc)));
-    $('distUnit').textContent = '그린 중앙까지';
+    const str = distM(lastPos, p.gc);
+    const alg = alongGreen(lastPos, curHole(), p);
+    $('distMain').textContent = Math.round(toUnit(str));
+    /* 도그렉이라 돌아가야 하면 그 거리도 같이 */
+    $('distUnit').textContent = (alg != null && alg - str >= 5)
+      ? `그린 중앙까지 · 돌아서 ${Math.round(toUnit(alg))}${uName()}`
+      : '그린 중앙까지';
   }
   show1($('distF'), p.gf); show1($('distB'), p.gb);
 
@@ -1094,9 +1123,14 @@ function drawMap() {
     g.fillStyle = '#c0392b';
     g.beginPath(); g.arc(q.x, q.y, 4, 0, 7); g.fill();
     // 남은 거리
-    const d = Math.round(toUnit(distM(lastPos, p.gc)));
+    const dRaw = distM(lastPos, p.gc);
+    const dAlg = alongGreen(lastPos, h, p);
+    const d = Math.round(toUnit(dRaw));
     const mid = { x: (q.x + gp.x) / 2, y: (q.y + gp.y) / 2 };
-    const txt = d + uName();
+    /* 도그렉이라 돌아가야 하면 그 거리도 같이 */
+    const txt = (dAlg != null && dAlg - dRaw >= 5)
+      ? `${d}${uName()} · 돌아서 ${Math.round(toUnit(dAlg))}${uName()}`
+      : d + uName();
     g.shadowBlur = 0;
     g.font = '800 13px system-ui'; g.textAlign = 'center';
     const w = g.measureText(txt).width + 12;
