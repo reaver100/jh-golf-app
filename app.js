@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-12-11 16:17';
+const BUILD = '2026-12-11 16:30';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -866,10 +866,7 @@ function drawPicHole(cv, h, url) {
     const txt = `드라이버 ${Math.round(toUnit(drv))}${uName()} · 남은 ${Math.round(toUnit(P.D - drv))}${uName()}`;
     g.font = '800 11.5px system-ui'; g.textAlign = 'center';
     const w = g.measureText(txt).width + 14;
-    const bx = Math.max(w / 2 + 6, Math.min(W - w / 2 - 6, q.x));
-    g.fillStyle = 'rgba(60,45,5,.85)'; g.strokeStyle = '#ffd34d'; g.lineWidth = 1.2;
-    g.beginPath(); g.roundRect(bx - w / 2, q.y + 16, w, 20, 10); g.fill(); g.stroke();
-    g.fillStyle = '#ffe9a3'; g.fillText(txt, bx, q.y + 30);
+    drvLabel(g, txt, w);                              // 지도 왼쪽 위 구석에 표시
   }
 
   if (me) {
@@ -921,6 +918,15 @@ function picTicks(g, P, W, ms) {
     g.beginPath(); g.roundRect(lx - w / 2, v.y - 9, w, 18, 8); g.fill();
     g.fillStyle = '#2b6cb0'; g.fillText(txt, lx, v.y + 4.5);
   }
+}
+
+/* 드라이버·남은 거리 글씨 — 공략선을 가리지 않게 지도 왼쪽 위 구석에 둔다 */
+function drvLabel(g, txt, w) {
+  const x = 8, y = 8, h = 22;
+  g.fillStyle = 'rgba(60,45,5,.85)'; g.strokeStyle = '#ffd34d'; g.lineWidth = 1.2;
+  g.beginPath(); g.roundRect(x, y, w, h, 11); g.fill(); g.stroke();
+  g.font = '800 11.5px system-ui'; g.textAlign = 'center';
+  g.fillStyle = '#ffe9a3'; g.fillText(txt, x + w / 2, y + 15);
 }
 
 function dot(g, q, col, lb) {
@@ -1173,10 +1179,7 @@ function drawMap() {
       const txt = `드라이버 ${drv}m · 남은 ${Math.round(tot - drv)}m`;
       g.font = '800 11.5px system-ui'; g.textAlign = 'center';
       const w = g.measureText(txt).width + 14;
-      const bx = Math.max(w / 2 + 6, Math.min(W - w / 2 - 6, q.x));
-      g.fillStyle = 'rgba(60,45,5,.82)'; g.strokeStyle = '#ffd34d'; g.lineWidth = 1.2;
-      g.beginPath(); g.roundRect(bx - w / 2, q.y + 16, w, 20, 10); g.fill(); g.stroke();
-      g.fillStyle = '#ffe9a3'; g.fillText(txt, bx, q.y + 30);
+      drvLabel(g, txt, w);                            // 지도 왼쪽 위 구석에 표시
     }
   }
   // 파3처럼 드라이버 표시가 없는 홀은 홀 거리를 적어 둔다
