@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const BUILD = '2026-12-11 16:30';
+const BUILD = '2026-12-30 14:15';
 const $ = id => document.getElementById(id);
 const LAST = 'golf.lastCourse';
 
@@ -163,6 +163,8 @@ const uName = () => unit() === 'm' ? 'm' : 'yd';
 /* ---------- 라운드 상태 ---------- */
 let R = null;                 // { holes:[{nine,no}], i }
 const holeKey = h => `${h.nine}-${h.no}`;
+/* 화면에 쓰는 홀 번호 — 후반 9홀을 10~18번으로 부르는 골프장(nines.x.first = 10)은 그 번호로 */
+const dispNo = (nine, no) => no + (((COURSE && COURSE.nines[nine] && COURSE.nines[nine].first) || 1) - 1);
 const nineOf = k => COURSE.nines[k];
 
 function buildRound() {
@@ -315,7 +317,7 @@ function ipText(h) {
 function drawHole() {
   const h = curHole(), info = holeInfo(h);
   const teeName = (COURSE.tees.find(t => t.id === DB.cfg.tee) || {}).name || '';
-  $('holeName').textContent = `${info.nineName} ${h.no}번 (${R.i + 1}/18)`;
+  $('holeName').textContent = `${info.nineName} ${dispNo(h.nine, h.no)}번 (${R.i + 1}/18)`;
   $('holeSub').textContent = `파 ${info.par} · ${teeName} ${info.m}${uName()}` + ipText(h);
   shotFrom = null; TAP = null; $('shotOut').textContent = '';
   $('shotBtn').textContent = '📏 샷 거리 측정';
@@ -1390,7 +1392,7 @@ const MARKS = [
 
 function drawMark() {
   const h = curHole(), info = holeInfo(h), p = pointsOf(h);
-  $('markTitle').textContent = `${info.nineName} ${h.no}번 위치 등록`;
+  $('markTitle').textContent = `${info.nineName} ${dispNo(h.nine, h.no)}번 위치 등록`;
   $('markList').innerHTML = MARKS.map(m => {
     const has = !!p[m.k];
     return `<div class="mk">
@@ -1552,7 +1554,7 @@ function pkList() {
     s += `<br><b>티→그린 ${d}m</b>` + (card ? ` <span class="dim">(스코어카드 ${card}m)</span>` : '');
   }
   $('pkList').innerHTML = s;
-  $('pkHole').textContent = PK.no + '번';
+  $('pkHole').textContent = dispNo(PK.nine, PK.no) + '번';
   $('pkState').textContent = `파 ${info.par} · ${info.m ? info.m + 'm' : ''}`;
 }
 
@@ -1663,7 +1665,7 @@ function pkInit() {
     PK.last = null; save(); drawPick(); pkList(); toast('취소했습니다');
   };
   $('pkClear').onclick = () => {
-    if (!confirm(`${COURSE.nines[PK.nine].name} ${PK.no}번에 찍은 것을 전부 지울까요?`)) return;
+    if (!confirm(`${COURSE.nines[PK.nine].name} ${dispNo(PK.nine, PK.no)}번에 찍은 것을 전부 지울까요?`)) return;
     delete DB.pts[pkKey()]; PK.last = null; save(); drawPick(); pkList(); toast('지웠습니다');
   };
   const cv0 = $('holeMap');
@@ -1740,7 +1742,7 @@ $('regBtn').onclick = () => {
     for (let i = 1; i <= 9; i++) {
       const p = pointsOf({ nine: k, no: i });
       rows.push(`<div class="rg">
-        <span class="n">${n.name} ${i}번</span>
+        <span class="n">${n.name} ${dispNo(k, i)}번</span>
         <span class="b ${p.gc ? 'ok' : ''}">${p.gc ? (p.gcAuto ? '그린 (내장)' : '그린 ✓') : '그린 —'}</span>
         <span class="b">${p.tee ? '티 ✓' : '티 —'}</span>
       </div>`);
